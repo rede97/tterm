@@ -96,16 +96,19 @@ pub(crate) fn apply_golden_default_size(window: &tauri::WebviewWindow) {
 // Resized handler (set_min_size/set_size mid-maximize fights WS_MAXIMIZE
 // on undecorated Windows). Skip maximized/fullscreen/minimized.
 pub(crate) fn enforce_min_size(window: &tauri::WebviewWindow) {
-    let _ = window.set_min_size(Some(tauri::LogicalSize::new(
-        MIN_WINDOW_WIDTH,
-        MIN_WINDOW_HEIGHT,
-    )));
+    // Guard BEFORE set_min_size: on undecorated Windows it aborts WS_MAXIMIZE,
+    // so a window restored maximized by tauri-plugin-window-state dropped back
+    // to its normal placement ~300 ms after launch.
     if window.is_minimized().unwrap_or(false)
         || window.is_maximized().unwrap_or(false)
         || window.is_fullscreen().unwrap_or(false)
     {
         return;
     }
+    let _ = window.set_min_size(Some(tauri::LogicalSize::new(
+        MIN_WINDOW_WIDTH,
+        MIN_WINDOW_HEIGHT,
+    )));
     let Ok(scale) = window.scale_factor() else {
         return;
     };
