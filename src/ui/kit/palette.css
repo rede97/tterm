@@ -126,8 +126,6 @@
   height: 18px;
   padding: 0 5px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   background: var(--tt-switch-off);
   border-radius: var(--tt-radius-ctrl);
   font: var(--tt-fs-caption) / 1 var(--tt-mono);
@@ -143,9 +141,6 @@
 .pal-label {
   flex: 1 1 8em;
   min-width: 8em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .pal-row.is-tab .pal-label {
@@ -161,8 +156,6 @@
 .pal-kbd {
   flex-shrink: 0;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 4px;
@@ -182,9 +175,6 @@
   flex: 0 1 auto;
   min-width: 0;
   max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--tt-fs-caption);
   color: var(--tt-muted);
   font-family: var(--tt-mono);

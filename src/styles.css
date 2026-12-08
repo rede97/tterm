@@ -81,8 +81,6 @@ body {
 
 #new-tab {
   display: flex;
-  align-items: center;
-  justify-content: center;
   /* Same width as the dropdown, quick-status and park-to-tray buttons. */
   width: 30px;
   min-width: 30px;
@@ -122,8 +120,6 @@ body {
 
 #new-tab-menu-btn {
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 30px;
   min-width: 30px;
   border: none;
@@ -202,16 +198,11 @@ body {
   margin-right: 8px;
   flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .profile-item .item-label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-item .item-text {
@@ -224,9 +215,6 @@ body {
 .profile-item .item-subline {
   font-size: var(--tt-fs-caption);
   color: var(--tt-chrome-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-item .item-detail {
@@ -236,9 +224,6 @@ body {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-item:hover .item-detail {
@@ -299,8 +284,6 @@ body {
 #quick-status {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
   /* Same width as the park-to-tray button (#quick-actions .win-btn). */
   width: 30px;
   border: none;
@@ -470,9 +453,6 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
   font-weight: var(--tt-title-weight);
   letter-spacing: -0.02em;
   color: var(--tt-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-meta,
@@ -481,9 +461,6 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
   font-size: var(--tt-fs-caption);
   font-weight: var(--tt-ui-weight);
   color: var(--tt-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-meta {
@@ -628,9 +605,6 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
 .qp-label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--tt-text);
   font-size: var(--tt-fs-ctrl);
   font-weight: var(--tt-ui-weight);
@@ -740,9 +714,6 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   border: 1px solid var(--tt-line-strong);
   border-right: 0;
   border-radius: var(--tt-radius-ctrl) 0 0 var(--tt-radius-ctrl);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-share-url-row .tt-btn.tt-btn-solid {
@@ -827,8 +798,6 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
 .win-btn {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 46px;
   border: none;
   outline: none;
@@ -1186,8 +1155,6 @@ body.tt-glass .ime-box {
 
 .tab-badge {
   display: flex;
-  align-items: center;
-  justify-content: center;
   min-width: 16px;
   height: 16px;
   margin-right: 4px;
@@ -1207,9 +1174,6 @@ body.tt-glass .ime-box {
 .tab-label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--tt-fs-label);
   font-weight: var(--tt-title-weight);
 }
@@ -1228,8 +1192,6 @@ body.tt-glass .ime-box {
 
 .tab-close {
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 28px;
   height: 100%;
   border: none;
@@ -2005,8 +1967,6 @@ body.tt-glass .ime-box {
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
   z-index: 0;
 }
@@ -2019,8 +1979,6 @@ body.tt-glass .ime-box {
   user-select: none;
   aspect-ratio: 1.618;
   display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #welcome .welcome-version {
@@ -2035,8 +1993,6 @@ body.tt-glass .ime-box {
 
 #settings-btn {
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 35px;
   height: 100%;
   border: none;
@@ -2210,9 +2166,6 @@ body.tt-glass .ime-box {
 }
 
 .row .row-desc {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   max-width: 100%;
 }
 
@@ -2428,9 +2381,6 @@ input[type="number"] {
   font-size: var(--tt-fs-label);
   color: var(--tt-text);
   background: color-mix(in srgb, var(--tt-well) 70%, #000);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .theme-card.selected .theme-card-name {
@@ -2463,8 +2413,6 @@ input[type="number"] {
 .theme-card-action-icon {
   padding: 4px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   line-height: 0;
 }
 
@@ -2573,8 +2521,6 @@ input[type="number"] {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 1000;
 }
 
@@ -2660,9 +2606,6 @@ input[type="number"] {
   flex: 1;
   color: var(--tt-muted);
   font-size: var(--tt-fs-label);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .te-color {
@@ -2757,9 +2700,6 @@ input[type="number"] {
   margin-left: auto;
   font-size: var(--tt-fs-caption);
   color: var(--tt-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   max-width: 50%;
 }
 
@@ -2812,8 +2752,6 @@ input[type="number"] {
   cursor: pointer;
   outline: none;
   display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .settings-reset-btn:hover {
@@ -2983,9 +2921,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   color: var(--tt-muted);
   font-family: var(--tt-mono);
   margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .check-actions {
@@ -3023,8 +2958,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   width: 28px;
   height: 28px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: 0;
   border-radius: var(--tt-radius-ctrl);
   background: transparent;
@@ -3090,8 +3023,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 .theme-new {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 4px;
   width: 100%;
   min-width: var(--tt-theme-card-min-w);
@@ -3225,8 +3156,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 1000;
 }
 
@@ -3353,9 +3282,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 .fp-font-name {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--tt-fs-ctrl);
 }
 
@@ -3363,8 +3289,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   width: 22px;
   height: 22px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: var(--tt-radius-ctrl);
@@ -3497,17 +3421,12 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 .fp-selected-name {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .fp-remove-btn {
   width: 22px;
   height: 22px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   background: transparent;
   border: none;
   border-radius: var(--tt-radius-ctrl);
@@ -3566,8 +3485,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 1100;
 }
 
@@ -3697,8 +3614,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 300;
 }
 
@@ -3801,9 +3716,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   font-size: var(--tt-fs-caption);
   font-family: var(--tt-mono);
   color: var(--tt-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   background: transparent;
 }
 
@@ -3813,8 +3725,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 1000;
 }
 
@@ -3876,9 +3786,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   color: var(--tt-muted);
   font-size: var(--tt-fs-label);
   font-weight: var(--tt-title-weight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Shared ttSelect — same 148px column as .sp-name. */
@@ -4073,4 +3980,69 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 body.zen-mode #tab-bar {
   display: none;
+}
+
+/* Centered chrome/kit controls: the `align-items` + `justify-content` pair
+   these 27 rules all repeated. Kept last so nothing earlier can out-order it;
+   every per-element override that still needs to win is more specific. */
+#new-tab,
+#new-tab-menu-btn,
+.profile-item .item-icon,
+#quick-status,
+.win-btn,
+.tab-badge,
+.tab-close,
+#welcome,
+#welcome .welcome-title,
+#settings-btn,
+.theme-card-action-icon,
+.te-overlay,
+.settings-reset-btn,
+.icon-tiny,
+.theme-new,
+.font-picker-overlay,
+.fp-font-add,
+.fp-remove-btn,
+.sshauth-overlay,
+.she-overlay,
+.sp-overlay,
+.tt-btn,
+.tt-btn-solid,
+.tt-btn-danger-fill,
+.pal-badge,
+.pal-kbd,
+.cf-overlay {
+  align-items: center;
+  justify-content: center;
+}
+
+/* Truncated labels: the `overflow` + `text-overflow` + `white-space` trio
+   these 22 rules all repeated. */
+.profile-item .item-label,
+.profile-item .item-subline,
+.profile-item .item-detail,
+.qp-title,
+.qp-meta,
+.qp-hint,
+.qp-label,
+.qp-share-url,
+.tab-label,
+.row .row-desc,
+.theme-card-name,
+.te-label,
+.settings-detail,
+.check-meta,
+.fp-font-name,
+.fp-selected-name,
+.sp-card-summary,
+.sp-label,
+.tt-select-value,
+.pal-label,
+.pal-meta,
+.ft-group-desc,
+.ft-listen,
+.ft-target {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -87,9 +87,6 @@
 }
 
 .tt-select-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
 }
 
@@ -280,8 +277,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   border-radius: var(--tt-radius-ctrl);
   cursor: pointer;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
   font-family: var(--tt-ui);
   font-size: var(--tt-fs-ctrl);
@@ -346,8 +341,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   padding: 0 12px;
   flex-shrink: 0;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
   border: none;
   border-radius: var(--tt-radius-ctrl);
@@ -388,8 +381,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   padding: 0 12px;
   flex-shrink: 0;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: none;
   border-radius: var(--tt-radius-ctrl);
   background: var(--tt-close-confirm);

@@ -50,9 +50,6 @@
 .ft-group-desc {
   font-size: var(--tt-fs-caption);
   color: var(--tt-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
 }
 
@@ -70,9 +67,6 @@
   font-family: var(--tt-mono);
   font-size: var(--tt-fs-desc);
   color: var(--tt-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 4px;
