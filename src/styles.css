@@ -257,14 +257,10 @@ body {
   margin-left: 1cm;
 }
 
-/* Quick actions + park-to-tray as one same-width group, separated from the
-   minimize/maximize/close cluster by a vertical divider. The group is more
-   compact than the 46px window controls. */
-#quick-actions {
-  display: flex;
-}
-
-#quick-actions .win-btn {
+/* Quick actions + park-to-tray are one same-width group inside
+   #window-controls, separated from the minimize/maximize/close cluster by a
+   vertical divider. The group is more compact than the 46px window controls. */
+#btn-park-tray {
   width: 30px;
 }
 
@@ -284,7 +280,7 @@ body {
 #quick-status {
   position: relative;
   display: flex;
-  /* Same width as the park-to-tray button (#quick-actions .win-btn). */
+  /* Same width as the park-to-tray button (#btn-park-tray). */
   width: 30px;
   border: none;
   outline: none;
@@ -2169,6 +2165,12 @@ body.tt-glass .ime-box {
   max-width: 100%;
 }
 
+/* infoRow(): the description block no longer sits in a `.row-block` wrapper,
+   so it carries that block margin itself. */
+.info-row {
+  margin-bottom: 18px;
+}
+
 .settings-about-row {
   display: flex;
   justify-content: space-between;
@@ -2516,11 +2518,16 @@ input[type="number"] {
 }
 
 /* Theme editor modal */
-.te-overlay {
+/* Shared full-screen backdrop for every modal (createModal adds this class
+   next to the per-dialog one, which only keeps z-index and padding). */
+.modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
+}
+
+.te-overlay {
   z-index: 1000;
 }
 
@@ -3159,10 +3166,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 /* ===== Font Picker ===== */
 
 .font-picker-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
   z-index: 1000;
 }
 
@@ -3488,10 +3491,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 /* ===== SSH Auth Dialogs ===== */
 
 .sshauth-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
   z-index: 1100;
 }
 
@@ -3602,10 +3601,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 /* SSH host editor modal (settings/sshhosteditor.ts). */
 .she-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
   z-index: 300;
 }
 
@@ -3706,10 +3701,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 /* Serial profile editor modal (mirrors .te-* theme editor) */
 .sp-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
   z-index: 1000;
 }
 

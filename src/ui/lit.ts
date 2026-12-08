@@ -31,11 +31,17 @@ import { ifDefined } from "lit-html/directives/if-defined.js";
 
 /** <div class="section"> with a title; `titleEnd` right-aligns extra content. */
 export function section(title: string, body: unknown, titleEnd?: unknown): TemplateResult {
+  // The wrapper span only exists so `section-title-row` can flex it next to
+  // `titleEnd`; without a trailing control the text is the same inline box.
+  const head =
+    titleEnd !== undefined
+      ? html`<div class="section-title section-title-row">
+          <span>${title}</span>
+          ${titleEnd}
+        </div>`
+      : html`<div class="section-title">${title}</div>`;
   return html`<div class="section">
-    <div class="section-title ${titleEnd !== undefined ? "section-title-row" : ""}">
-      <span>${title}</span>
-      ${titleEnd ?? ""}
-    </div>
+    ${head}
     ${body}
   </div>`;
 }
@@ -95,9 +101,7 @@ export function linkBtn(
 
 /** Plain-info settings block (description only). */
 export function infoRow(desc: string): TemplateResult {
-  return html`<div class="row-block">
-    <div class="row-desc">${desc}</div>
-  </div>`;
+  return html`<div class="row-desc info-row">${desc}</div>`;
 }
 
 /** <select> value binding convention — see module docs historically. */

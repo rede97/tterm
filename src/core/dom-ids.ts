@@ -13,7 +13,6 @@ export const DOM_ID = {
   newTabMenuBtn: "new-tab-menu-btn",
   dragSpacer: "drag-spacer",
   windowControls: "window-controls",
-  quickActions: "quick-actions",
   quickStatus: "quick-status",
   btnParkTray: "btn-park-tray",
   btnMinimize: "btn-minimize",

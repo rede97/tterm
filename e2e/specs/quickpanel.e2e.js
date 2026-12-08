@@ -23,19 +23,27 @@ describe("Quick-status button and panel", () => {
       const qs = document.getElementById("quick-status");
       const park = document.getElementById("btn-park-tray");
       const min = document.getElementById("btn-minimize");
-      const group = document.getElementById("quick-actions");
+      const controls = document.getElementById("window-controls");
       const dividers = [...document.querySelectorAll(".win-divider")];
-      const innerDiv = dividers.find((d) => group.contains(d));
-      const outerDiv = dividers.find((d) => !group.contains(d));
       const qsRect = qs.getBoundingClientRect();
       const parkRect = park.getBoundingClientRect();
+      const minRect = min.getBoundingClientRect();
+      // The group is no longer a wrapper: pick each divider by the two
+      // buttons it sits between.
+      const innerDiv = dividers.find((d) => {
+        const r = d.getBoundingClientRect();
+        return r.left >= qsRect.right - 1 && r.right <= parkRect.left + 1;
+      });
+      const outerDiv = dividers.find((d) => {
+        const r = d.getBoundingClientRect();
+        return r.left >= parkRect.right - 1 && r.right <= minRect.left + 1;
+      });
       const divRect = outerDiv.getBoundingClientRect();
       const innerRect = innerDiv ? innerDiv.getBoundingClientRect() : null;
-      const minRect = min.getBoundingClientRect();
       return {
-        // Both buttons live in the shared group, quick-status first, with a
-        // vertical divider between them.
-        grouped: group.contains(qs) && group.contains(park),
+        // Both buttons live in the window-controls row, quick-status first,
+        // with a vertical divider between them.
+        grouped: controls.contains(qs) && controls.contains(park),
         order: innerRect
           ? qsRect.right <= innerRect.left && innerRect.right <= parkRect.left
           : false,

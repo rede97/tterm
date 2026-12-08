@@ -3,10 +3,6 @@
    inside `.app` and toggle `.open` for demo visibility. */
 
 .cf-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
   z-index: 1100;
   padding: 24px;
 }

@@ -36,7 +36,9 @@ export function createModal(options: ModalOptions): ModalHandle {
   if (options.singleton !== false) openModals.get(className)?.close();
 
   const overlay = document.createElement("div");
-  overlay.className = className;
+  // `.modal-overlay` carries the shared full-screen backdrop layout; the
+  // per-dialog class keeps its z-index and padding.
+  overlay.className = `modal-overlay ${className}`;
   let closed = false;
 
   const onKeydown = (e: KeyboardEvent) => {
