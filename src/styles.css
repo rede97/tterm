@@ -1294,7 +1294,15 @@ body.tt-glass .ime-box {
 .tab-close-confirm-btn::before {
   content: "";
   position: absolute;
-  inset: 5px 3px;
+  /* Square plate centered on the × — `inset: 5px 3px` made it 22x16 on the
+     Cursor skin (26px tab), so the X looked crowded top/bottom and loose on
+     the sides. `translate` (not transform) keeps the centering while the
+     bloom keyframes animate `transform: scale()`. */
+  top: 50%;
+  left: 50%;
+  width: min(22px, calc(100% - 6px));
+  aspect-ratio: 1;
+  translate: -50% -50%;
   border-radius: 5px;
   background: var(--tt-close-confirm);
   transform: scale(1);
@@ -1305,6 +1313,12 @@ body.tt-glass .ime-box {
 .tab-close-confirm-btn svg {
   position: relative;
   z-index: 1;
+  /* ~10% heavier than lucide's default 2 — the X reads as the optical center
+     of the plate instead of floating in it. */
+  stroke-width: 2.2;
+  /* Bloom with the plate — scaling only the plate made the X poke out of it
+     for the first ~100ms of the animation. */
+  animation: tab-close-confirm-expand 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tab-close-confirm-btn:hover::before {
@@ -1331,7 +1345,8 @@ body.tt-glass .ime-box {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-close-confirm-btn::before {
+  .tab-close-confirm-btn::before,
+  .tab-close-confirm-btn svg {
     animation: none;
   }
 }
