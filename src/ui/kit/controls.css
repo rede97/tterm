@@ -335,23 +335,36 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   filter: none;
 }
 
-.tt-btn-solid {
+/* Solid + destructive-fill share one base; only the two custom properties
+   (and solid's gap / underline) differ. Hover rules below are untouched. */
+.tt-btn-solid,
+.tt-btn-danger-fill {
   width: var(--tt-btn-width);
   height: var(--tt-ctrl-h);
   padding: 0 12px;
   flex-shrink: 0;
   display: inline-flex;
-  gap: 6px;
   border: none;
   border-radius: var(--tt-radius-ctrl);
-  background: var(--tt-btn-solid-bg);
-  color: var(--tt-text);
+  background: var(--tt-action-bg);
+  color: var(--tt-action-fg);
   font-family: var(--tt-ui);
   font-size: var(--tt-fs-ctrl);
   font-weight: var(--tt-title-weight);
-  text-decoration: none;
   cursor: pointer;
   outline: none;
+}
+
+.tt-btn-solid {
+  --tt-action-bg: var(--tt-btn-solid-bg);
+  --tt-action-fg: var(--tt-text);
+  gap: 6px;
+  text-decoration: none;
+}
+
+.tt-btn-danger-fill {
+  --tt-action-bg: var(--tt-close-confirm);
+  --tt-action-fg: #fff;
 }
 
 .tt-btn-solid:hover {
@@ -374,24 +387,8 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
 
 /* Filled destructive CTA (Close window, Delete confirm). Fill matches the
    tab-close X (`--tt-close-confirm`); hover is brightness only. Outline
-   danger (`.tt-btn-danger`) stays `--tt-bad` for status-red. */
-.tt-btn-danger-fill {
-  width: var(--tt-btn-width);
-  height: var(--tt-ctrl-h);
-  padding: 0 12px;
-  flex-shrink: 0;
-  display: inline-flex;
-  border: none;
-  border-radius: var(--tt-radius-ctrl);
-  background: var(--tt-close-confirm);
-  color: #fff;
-  font-family: var(--tt-ui);
-  font-size: var(--tt-fs-ctrl);
-  font-weight: var(--tt-title-weight);
-  cursor: pointer;
-  outline: none;
-}
-
+   danger (`.tt-btn-danger`) stays `--tt-bad` for status-red. Base: the shared
+   `.tt-btn-solid, .tt-btn-danger-fill` rule above. */
 .tt-btn-danger-fill:hover {
   filter: brightness(1.08);
 }

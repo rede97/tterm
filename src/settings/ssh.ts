@@ -210,7 +210,7 @@ function sshTemplate(panel: HTMLElement) {
             @click=${() => invoke("open_ssh_config").catch(logError.bind(null, "ssh.openConfig"))}
           >Open File</button>
         </div>
-        <div class="ssh-host-list host-list">
+        <div class="ssh-host-list">
           ${
             hosts.length === 0
               ? infoRow("No SSH hosts found. Add hosts to your SSH config file to see them here.")
@@ -370,7 +370,7 @@ function keyList(st: SshPanelState) {
           async () => {
             await navigator.clipboard.writeText(k.publicKey).catch(logCatch("clipboard.write"));
           },
-          { cls: "ssh-key-copy solid" },
+          { cls: "ssh-key-copy" },
         )}
       </div>
     </div>`,

@@ -12,7 +12,6 @@ import { tabManager } from "./tabmanager";
 const menuBtn = mustGetById(DOM_ID.newTabMenuBtn);
 
 const profileMenu = document.createElement("div");
-profileMenu.id = "profile-menu";
 profileMenu.className = "profile-menu";
 document.body.appendChild(profileMenu);
 

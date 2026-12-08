@@ -51,12 +51,9 @@
   border-bottom-color: color-mix(in srgb, var(--tt-warn) 40%, var(--tt-line));
 }
 
-.cf-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/* Body / footer anatomy is shared with the SSH auth dialog — see the grouped
+   `.cf-body, .sshauth-body` / `.cf-footer, .sshauth-footer` rules in
+   src/styles.css. Only the flush override lives here. */
 
 /* Paste: the editable preview fills the body edge-to-edge (no gutter). */
 .cf-body.cf-body-flush {
@@ -110,14 +107,6 @@ textarea.cf-preview:focus {
   max-height: none;
   height: min(42vh, 320px);
   min-height: 220px;
-}
-
-.cf-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--tt-line);
 }
 
 /* Multi-line messages from confirmDialog(). */

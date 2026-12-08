@@ -80,8 +80,8 @@ export function showThemeEditor(opts: ThemeEditorOptions): void {
       </div>
       <div class="te-preview"></div>
       <div class="te-columns">
-        <div class="te-group"><div class="te-group-title">Core</div>${coreRows}</div>
-        <div class="te-group"><div class="te-group-title">Palette</div>${paletteRows}</div>
+        <div><div class="te-group-title">Core</div>${coreRows}</div>
+        <div><div class="te-group-title">Palette</div>${paletteRows}</div>
       </div>
       <div class="te-footer">
         ${opts.editName ? `<button class="tt-btn tt-btn-danger te-delete">Delete</button>` : ""}

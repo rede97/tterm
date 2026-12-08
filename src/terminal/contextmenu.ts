@@ -165,7 +165,7 @@ const colorItemWrap = document.createElement("div");
 colorItemWrap.className = "menu-submenu-wrap";
 const colorItem = document.createElement("button");
 colorItem.type = "button";
-colorItem.className = "menu-item has-submenu";
+colorItem.className = "menu-item";
 colorItem.setAttribute("aria-haspopup", "true");
 colorItem.setAttribute("aria-expanded", "false");
 const colorIcon = document.createElement("span");

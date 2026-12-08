@@ -2524,15 +2524,22 @@ input[type="number"] {
   z-index: 1000;
 }
 
-.te-dialog {
+/* Shared editor-dialog frame (theme / SSH host / serial profile editors);
+   only the width and the few per-editor bits stay separate. */
+.te-dialog,
+.she-dialog,
+.sp-dialog {
   background: var(--tt-well);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius);
   padding: 16px 20px;
-  width: min(640px, calc(100% - 40px));
   max-width: 92vw;
   max-height: 86vh;
   overflow-y: auto;
+}
+
+.te-dialog {
+  width: min(640px, calc(100% - 40px));
   color: var(--tt-text);
   font-size: var(--tt-fs-body);
 }
@@ -3517,13 +3524,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   border-bottom-color: var(--tt-bad);
 }
 
-.sshauth-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .sshauth-label {
   font-size: var(--tt-fs-body);
   color: var(--tt-text);
@@ -3582,14 +3582,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   font-family: var(--tt-mono);
 }
 
-.sshauth-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--tt-line);
-}
-
 .sshauth-footer .tt-btn {
   min-width: 88px;
   width: auto;
@@ -3618,14 +3610,7 @@ body[data-skin="cursor"] .check-box:checked::after {
 }
 
 .she-dialog {
-  background: var(--tt-well);
-  border: 1px solid var(--tt-line-strong);
-  border-radius: var(--tt-radius);
-  padding: 16px 20px;
   width: min(560px, calc(100% - 40px));
-  max-width: 92vw;
-  max-height: 86vh;
-  overflow-y: auto;
 }
 
 /* Keygen / upload — draft .skg/.ski width */
@@ -3729,15 +3714,8 @@ body[data-skin="cursor"] .check-box:checked::after {
 }
 
 .sp-dialog {
-  background: var(--tt-well);
-  border: 1px solid var(--tt-line-strong);
-  border-radius: var(--tt-radius);
-  padding: 16px 20px;
   width: min(440px, calc(100% - 40px));
-  max-width: 92vw;
-  max-height: 86vh;
   overflow-x: hidden;
-  overflow-y: auto;
   color: var(--tt-text);
   font-size: var(--tt-fs-body);
 }
@@ -4045,4 +4023,23 @@ body.zen-mode #tab-bar {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Dialog anatomy shared by the confirm dialog (src/ui/kit/confirm.css) and the
+   SSH auth dialog. */
+.cf-body,
+.sshauth-body {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-footer,
+.sshauth-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--tt-line);
 }
