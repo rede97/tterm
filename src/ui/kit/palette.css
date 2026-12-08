@@ -11,7 +11,6 @@
   align-items: flex-start;
   padding-top: 10vh;
   z-index: 1000;
-  box-sizing: border-box;
 }
 
 .pal-panel {
@@ -28,7 +27,6 @@
 .pal-input-wrap {
   display: flex;
   align-items: center;
-  gap: 0;
   background: var(--tt-inset);
   border-bottom: 1px solid var(--tt-line-strong);
 }
@@ -62,7 +60,6 @@
   font-weight: var(--tt-ui-weight);
   line-height: 1.3;
   outline: none;
-  box-sizing: border-box;
 }
 
 .pal-input-wrap .pal-input {
@@ -173,7 +170,6 @@
   font: var(--tt-fs-caption) / 1.25 var(--tt-mono);
   color: var(--tt-faint);
   letter-spacing: 0.02em;
-  box-sizing: border-box;
 }
 
 .pal-row.selected .pal-kbd {

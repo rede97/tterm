@@ -105,7 +105,6 @@
   border-radius: var(--tt-radius-sm);
   box-shadow: var(--tt-shadow);
   display: none;
-  box-sizing: border-box;
 }
 
 .tt-select.open .tt-select-menu,
@@ -203,7 +202,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   border: 1px solid var(--tt-switch-off-border);
   cursor: pointer;
   flex-shrink: 0;
-  padding: 0;
   transition:
     background 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -224,10 +222,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
 }
 
 .tt-switch:active .tt-knob {
-  transform: scaleX(1.15);
-}
-
-.tt-switch.on:active .tt-knob {
   transform: scaleX(1.15);
 }
 
@@ -282,7 +276,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   height: var(--tt-ctrl-h);
   min-width: var(--tt-btn-width);
   padding: 0 14px;
-  box-sizing: border-box;
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
   cursor: pointer;
@@ -349,10 +342,8 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
 
 .tt-btn-solid {
   width: var(--tt-btn-width);
-  min-width: var(--tt-btn-width);
   height: var(--tt-ctrl-h);
   padding: 0 12px;
-  box-sizing: border-box;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -393,10 +384,8 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
    danger (`.tt-btn-danger`) stays `--tt-bad` for status-red. */
 .tt-btn-danger-fill {
   width: var(--tt-btn-width);
-  min-width: var(--tt-btn-width);
   height: var(--tt-ctrl-h);
   padding: 0 12px;
-  box-sizing: border-box;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -453,11 +442,9 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
 /* Full control-column width so − / value / + lines up with .tt-btn / selects. */
 .stepper {
   display: flex;
-  align-items: stretch;
   gap: 4px;
   width: var(--tt-btn-width);
   height: var(--tt-ctrl-h);
-  box-sizing: border-box;
   flex-shrink: 0;
 }
 
@@ -481,7 +468,6 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
   line-height: 1;
   cursor: pointer;
   outline: none;
-  padding: 0;
 }
 
 .stepper-btn:hover {

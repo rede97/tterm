@@ -66,7 +66,6 @@ body {
 
 #new-tab-group {
   display: flex;
-  height: 100%;
   flex-shrink: 0;
 }
 
@@ -87,7 +86,6 @@ body {
   /* Same width as the dropdown, quick-status and park-to-tray buttons. */
   width: 30px;
   min-width: 30px;
-  height: 100%;
   border: none;
   outline: none;
   background: transparent;
@@ -128,7 +126,6 @@ body {
   justify-content: center;
   width: 30px;
   min-width: 30px;
-  height: 100%;
   border: none;
   outline: none;
   background: transparent;
@@ -280,7 +277,6 @@ body {
    compact than the 46px window controls. */
 #quick-actions {
   display: flex;
-  height: 100%;
 }
 
 #quick-actions .win-btn {
@@ -307,7 +303,6 @@ body {
   justify-content: center;
   /* Same width as the park-to-tray button (#quick-actions .win-btn). */
   width: 30px;
-  height: 100%;
   border: none;
   outline: none;
   background: transparent;
@@ -511,6 +506,9 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
 
 .qp-conn,
 .qp-sharing {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 9px 0 8px;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -523,22 +521,15 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
   letter-spacing: 0.04em;
   border: 1px solid var(--tt-line);
   background: var(--tt-well);
-  box-sizing: border-box;
 }
 
 /* Dot left, label right — balanced in fixed width. */
 .qp-conn {
   width: var(--tt-qp-conn-w);
-  justify-content: space-between;
-  gap: 6px;
-  padding: 0 9px 0 8px;
 }
 
 .qp-sharing {
   width: var(--tt-qp-share-w);
-  justify-content: space-between;
-  gap: 6px;
-  padding: 0 9px 0 8px;
 }
 
 .qp-conn::before {
@@ -568,10 +559,6 @@ body.tt-glass .profile-menu button.profile-item:focus-visible {
 .qp-conn-disconnected {
   color: var(--tt-bad);
   border-color: color-mix(in srgb, var(--tt-bad) 40%, transparent);
-}
-
-.qp-conn-disconnected::before {
-  width: 6px;
 }
 
 /* Sharing pill: off = muted; on = teal. Never merged with connection
@@ -843,7 +830,6 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   align-items: center;
   justify-content: center;
   width: 46px;
-  height: 100%;
   border: none;
   outline: none;
   background: transparent;
@@ -1284,7 +1270,6 @@ body.tt-glass .ime-box {
   place-items: center;
   width: 28px;
   height: 100%;
-  padding: 0;
   border: none;
   background: transparent;
   color: #fff;
@@ -1747,7 +1732,6 @@ body.tt-glass .ime-box {
 }
 
 .tab-context-menu button.color-swatch {
-  padding: 0;
   width: 20px;
   height: 20px;
 }
@@ -2054,7 +2038,6 @@ body.tt-glass .ime-box {
   align-items: center;
   justify-content: center;
   width: 35px;
-  min-width: 35px;
   height: 100%;
   border: none;
   outline: none;
@@ -2094,7 +2077,6 @@ body.tt-glass .ime-box {
 
 .settings-sidebar {
   width: 188px;
-  min-width: 188px;
   background: var(--tt-sidebar);
   border-right: 1px solid var(--tt-line);
   padding: 14px 0;
@@ -2217,11 +2199,6 @@ body.tt-glass .ime-box {
   font-size: var(--tt-fs-body);
   font-weight: var(--tt-title-weight);
   color: var(--tt-text);
-  margin-bottom: 0;
-}
-
-.row .row-title {
-  margin-bottom: 0;
 }
 
 .row-desc {
@@ -2297,7 +2274,6 @@ body.tt-glass .ime-box {
 .settings-input {
   flex: 1;
   height: var(--tt-ctrl-h);
-  box-sizing: border-box;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
@@ -2334,7 +2310,6 @@ body.tt-glass .ime-box {
   height: var(--tt-ctrl-h);
   padding: 0 10px;
   min-width: 140px;
-  box-sizing: border-box;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
@@ -2361,7 +2336,6 @@ body.tt-glass .ime-box {
   width: var(--tt-btn-width);
   min-width: var(--tt-btn-width);
   max-width: var(--tt-btn-width);
-  box-sizing: border-box;
 }
 
 /* Number inputs: native spinner buttons render with the platform look and
@@ -2395,7 +2369,6 @@ input[type="number"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tt-theme-card-min-w), 1fr));
   gap: 10px;
-  align-items: stretch;
 }
 
 .theme-card {
@@ -2412,9 +2385,6 @@ input[type="number"] {
   width: 100%;
   min-width: var(--tt-theme-card-min-w);
   height: var(--tt-theme-card-h);
-  min-height: var(--tt-theme-card-h);
-  max-height: var(--tt-theme-card-h);
-  box-sizing: border-box;
 }
 
 .theme-card:hover {
@@ -2541,7 +2511,7 @@ input[type="number"] {
 .skin-swatch {
   --skin-h: 40px;
   --skin-skew: 40px;
-  position: relative;
+  display: grid;
   height: var(--skin-h);
   margin: 0 0 10px;
   border-radius: 6px;
@@ -2552,8 +2522,7 @@ input[type="number"] {
 .skin-swatch::before,
 .skin-swatch::after {
   content: "";
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
 }
 
 .skin-swatch::before {
@@ -2699,7 +2668,6 @@ input[type="number"] {
 .te-color {
   width: 28px;
   height: 22px;
-  padding: 0;
   border: 1px solid var(--tt-line);
   border-radius: 3px;
   background: none;
@@ -2710,7 +2678,6 @@ input[type="number"] {
   width: 78px;
   height: 24px;
   padding: 0 6px;
-  box-sizing: border-box;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
@@ -3040,7 +3007,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 .host-toolbar .tt-btn {
   width: var(--tt-btn-width);
   min-width: var(--tt-btn-width);
-  box-sizing: border-box;
   justify-content: center;
 }
 
@@ -3065,7 +3031,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   color: var(--tt-muted);
   font-size: var(--tt-fs-body);
   cursor: pointer;
-  padding: 0;
 }
 
 .icon-tiny:hover {
@@ -3131,8 +3096,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   width: 100%;
   min-width: var(--tt-theme-card-min-w);
   height: var(--tt-theme-card-h);
-  min-height: var(--tt-theme-card-h);
-  max-height: var(--tt-theme-card-h);
   padding: 14px 12px;
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-sm);
@@ -3141,7 +3104,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   cursor: pointer;
   font: inherit;
   text-align: center;
-  box-sizing: border-box;
   transition:
     border-color 120ms ease,
     background 120ms ease;
@@ -3206,10 +3168,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   margin-bottom: 2px;
 }
 
-.ssh-host-target {
-  margin-bottom: 0;
-}
-
 .ssh-host-actions {
   display: flex;
   gap: 6px;
@@ -3260,10 +3218,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   justify-content: space-between;
 }
 
-.ssh-save-hint {
-  margin: 0;
-}
-
 /* ===== Font Picker ===== */
 
 .font-picker-overlay {
@@ -3312,7 +3266,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 .fp-search {
   width: 100%;
   height: var(--tt-ctrl-h);
-  box-sizing: border-box;
   padding: 0 10px;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
@@ -3413,7 +3366,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 0;
   border: 1px solid transparent;
   border-radius: var(--tt-radius-ctrl);
   background: transparent;
@@ -3564,7 +3516,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   font-size: var(--tt-fs-xl);
   line-height: 1;
   flex-shrink: 0;
-  padding: 0;
 }
 
 .fp-selected-item:hover .fp-remove-btn {
@@ -3677,7 +3628,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   color: var(--tt-text);
   font-size: var(--tt-fs-body);
   outline: none;
-  box-sizing: border-box;
 }
 
 .sshauth-input:focus {
@@ -3790,7 +3740,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 .she-field .settings-input {
   width: 100%;
-  box-sizing: border-box;
 }
 
 .she-opts {
@@ -3834,8 +3783,6 @@ body[data-skin="cursor"] .check-box:checked::after {
    one well (draft: transparent name strip — no second tone). */
 .sp-card.theme-card {
   height: 72px;
-  min-height: 72px;
-  max-height: 72px;
   cursor: pointer;
 }
 
@@ -3846,8 +3793,6 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 #set-serial-profile-new.theme-new {
   height: 72px;
-  min-height: 72px;
-  max-height: 72px;
   padding: 10px 12px;
 }
 
@@ -3911,7 +3856,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   width: 100%;
   min-width: 0;
   height: var(--tt-ctrl-h);
-  box-sizing: border-box;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
@@ -3942,13 +3886,8 @@ body[data-skin="cursor"] .check-box:checked::after {
   width: 100%;
   min-width: 0;
 }
-.sp-select-slot .tt-select {
-  width: 100%;
-}
 .sp-select-slot .tt-select-trigger {
   height: var(--tt-ctrl-h);
-  font-size: var(--tt-fs-ctrl);
-  font-weight: var(--tt-title-weight);
 }
 
 /* Live help line under the Output newlines select. */
@@ -3984,7 +3923,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   margin-bottom: 12px;
   padding: 8px 10px;
   height: 32px;
-  box-sizing: border-box;
   background: var(--tt-inset);
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-ctrl);
@@ -4004,7 +3942,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   border: 1px solid var(--tt-line-strong);
   border-radius: var(--tt-radius-sm);
   overflow: hidden;
-  box-sizing: border-box;
 }
 
 .kb-row {

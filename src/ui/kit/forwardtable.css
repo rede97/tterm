@@ -130,7 +130,6 @@
 
 .ft-port {
   width: 56px;
-  box-sizing: border-box;
   flex-shrink: 0;
   font-weight: var(--tt-title-weight);
   font-variant-numeric: tabular-nums;
