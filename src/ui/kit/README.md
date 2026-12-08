@@ -66,7 +66,7 @@ App: [`index.html`](../../../index.html) loads tokens; [`styles.css`](../../styl
 
 - **Select:** `.tt-select` / `.tt-select-trigger` / `.tt-select-menu` / `.tt-option` / `.tt-optgroup`
   (`body.tt-glass` frosts the portaled menu via `--tt-glass-*`; palette / IME share the same tokens)
-- **Toggle:** `.tt-switch` / `.tt-knob`
+- **Toggle:** `.tt-switch` (knob is `.tt-switch::after`)
 - **Buttons:** `.tt-btn` + `.tt-btn-primary|ghost|solid|danger|danger-fill|link`
 - **Settings layout:** `.section` / `.section-title` / `.row` / …
 - **Confirm:** `createConfirmPasteDialog` / `createConfirmMessageDialog`

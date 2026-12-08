@@ -31,7 +31,6 @@ import type {
   SerialInputMode,
   SerialOutputNewline,
 } from "../core/types";
-import { el } from "../ui/dom";
 import type { ForwardEditorValue, ForwardKind } from "../ui/forwardeditor";
 import { addForward, listForwards, removeForward } from "../ui/forwarding";
 import { createForwardTable } from "../ui/forwardtable";
@@ -438,7 +437,7 @@ export function initQuickPanel(): void {
   btn.appendChild(
     createElement(Zap, { stroke: "currentColor", fill: "currentColor", width: 15, height: 15 }),
   );
-  btn.appendChild(el("span", "qs-dot"));
+  // The red "down" badge is `#quick-status::after` — no DOM node needed.
 
   panel = document.createElement("div");
   panel.className = "quick-panel";

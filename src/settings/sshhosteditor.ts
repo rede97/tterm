@@ -91,8 +91,8 @@ export function showSshHostEditor(opts: SshHostEditorOptions): void {
       </div>
       <div class="she-fwd-title">Port Forwards <span class="she-fwd-hint">applied on connect</span></div>
       <div class="she-table-slot"></div>
-      <div class="she-footer">
-        <span class="she-spacer"></span>
+      <div class="editor-footer she-footer">
+        <span class="editor-spacer"></span>
         <button class="tt-btn tt-btn-ghost she-cancel" type="button">Cancel</button>
         <button class="tt-btn tt-btn-primary she-save" type="button">${base ? "Save" : "Add Host"}</button>
       </div>

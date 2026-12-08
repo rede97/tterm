@@ -24,6 +24,7 @@ import {
   suspendKeymap,
 } from "../core/keymap";
 import { type ConfigState, configStore } from "../core/store";
+import { createSettingsPanel } from "../ui/dom";
 import { html, nothing, render, repeat, section } from "../ui/lit";
 
 // Pending user overrides (same shape as the stored config). Null until the
@@ -253,12 +254,9 @@ function rowTemplate(
 }
 
 export function createShortcutsPanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "keyboard";
-  // Hidden until the sidebar selects it (every non-General panel does this;
-  // without it the panel renders stacked over the General page on open).
-  panel.style.display = "none";
+  // createSettingsPanel hides it until the sidebar selects it (without that
+  // the panel renders stacked over the General page on open).
+  const panel = createSettingsPanel("keyboard");
   renderPanel(panel);
   return panel;
 }

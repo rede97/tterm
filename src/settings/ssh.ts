@@ -16,6 +16,7 @@ import { hostProp } from "../core/common";
 import { logCatch, logError } from "../core/errorlog";
 import { type ConfigState, configStore } from "../core/store";
 import type { SshHost } from "../core/types";
+import { createSettingsPanel } from "../ui/dom";
 import { html, infoRow, itemRow, linkBtn, render, repeat, section, toggle } from "../ui/lit";
 import { showToast } from "../ui/toast";
 import { showSshHostEditor } from "./sshhosteditor";
@@ -65,10 +66,7 @@ function stateOf(panel: HTMLElement): SshPanelState {
 }
 
 export function createSshPanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "ssh";
-  panel.style.display = "none";
+  const panel = createSettingsPanel("ssh");
   renderSshPanel(panel);
   loadKeys(panel);
   // Sortable binds ONCE — lit-html's keyed repeat keeps the list element

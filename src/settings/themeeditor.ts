@@ -83,9 +83,9 @@ export function showThemeEditor(opts: ThemeEditorOptions): void {
         <div><div class="te-group-title">Core</div>${coreRows}</div>
         <div><div class="te-group-title">Palette</div>${paletteRows}</div>
       </div>
-      <div class="te-footer">
+      <div class="editor-footer te-footer">
         ${opts.editName ? `<button class="tt-btn tt-btn-danger te-delete">Delete</button>` : ""}
-        <span class="te-spacer"></span>
+        <span class="editor-spacer"></span>
         <button class="tt-btn tt-btn-ghost te-cancel">Cancel</button>
         <button class="tt-btn tt-btn-primary te-save">Save</button>
       </div>

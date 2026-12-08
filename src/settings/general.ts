@@ -12,6 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { logCatch, logError, swallow } from "../core/errorlog";
 import { type ConfigState, configStore } from "../core/store";
+import { createSettingsPanel } from "../ui/dom";
 import { html, itemRow, linkBtn, nothing, render, section, toggle } from "../ui/lit";
 import { syncSelectTexts, ttSelect } from "../ui/select";
 
@@ -64,9 +65,7 @@ function stateOf(panel: HTMLElement): GeneralPanelState {
 }
 
 export function createGeneralPanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "general";
+  const panel = createSettingsPanel("general", false);
   rebuildGeneralPanel(panel);
 
   // Populate the version label async. Kept in panel state (not a

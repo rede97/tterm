@@ -57,7 +57,7 @@ export function itemRow(title: string, desc: string, control: unknown): Template
   </div>`;
 }
 
-/** Shared toggle — .tt-switch + .tt-knob (kit). */
+/** Shared toggle — .tt-switch, knob drawn by `.tt-switch::after` (kit). */
 export function toggle(
   checked: boolean,
   onChange: (checked: boolean) => void,
@@ -80,7 +80,7 @@ export function toggle(
       onChange(next);
       btn.dispatchEvent(new CustomEvent("tterm-settings-changed", { bubbles: true }));
     }}
-  ><span class="tt-knob"></span></button>`;
+  ></button>`;
 }
 
 /** Action button — same footprint as selects (`.tt-btn-solid`). */

@@ -105,7 +105,7 @@ export function qpToggle(
       @click=${() => {
         if (!disabled) onFlip(!on);
       }}
-    ><span class="tt-knob"></span></button></div>`;
+    ></button></div>`;
 }
 
 export function qpSelectRow(
@@ -130,7 +130,7 @@ function qpLed(label: string, on: boolean | undefined): TemplateResult {
   return html`
     <div class="qp-row">
       <span class="qp-label">${label}</span>
-      <span class="qp-led ${on ? "on" : ""}"><i></i>${on === undefined ? "…" : on ? "high" : "low"}</span>
+      <span class="qp-led ${on ? "on" : ""}">${on === undefined ? "…" : on ? "high" : "low"}</span>
     </div>
   `;
 }

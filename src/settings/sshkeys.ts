@@ -49,8 +49,8 @@ export function showKeygenModal(opts: { onSaved: (key: SshKeyInfo) => void }): v
         <label class="she-field"><span>Passphrase</span>
           <input class="settings-input skg-pass" type="password" placeholder="empty = no passphrase" /></label>
       </div>
-      <div class="she-footer">
-        <span class="she-spacer"></span>
+      <div class="editor-footer she-footer">
+        <span class="editor-spacer"></span>
         <button class="tt-btn tt-btn-ghost skg-cancel" type="button">Cancel</button>
         <button class="tt-btn tt-btn-primary skg-save" type="button">Generate</button>
       </div>
@@ -105,8 +105,8 @@ export function showInstallKeyModal(target: InstallTarget): void {
       <div class="she-header">Upload SSH Key</div>
       <p class="ski-desc" style="margin:-6px 0 10px;font-size:12px;color:var(--tt-muted);">Install a local public key on ${esc(target.user)}@${esc(target.hostname)}:${target.port}. The private key never leaves this machine.</p>
       <div class="ski-body" style="padding:0 0 8px;color:#ccc;font-size:13px;">Loading keys…</div>
-      <div class="she-footer">
-        <span class="she-spacer"></span>
+      <div class="editor-footer she-footer">
+        <span class="editor-spacer"></span>
         <button class="tt-btn tt-btn-ghost ski-cancel" type="button">Cancel</button>
         <button class="tt-btn tt-btn-primary ski-install" type="button" disabled>Install</button>
       </div>

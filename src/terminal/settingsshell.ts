@@ -11,7 +11,7 @@
 // Extracted from TabManager; the manager feeds it hooks for the tab/view
 // side effects and keeps a `settingsOpen` getter for the rest of the app.
 
-import { el } from "../ui/dom";
+import { createTabChrome, el } from "../ui/dom";
 import { closeQuickPanel, updateQuickButton } from "./quickpanel";
 
 export interface SettingsShellHooks {
@@ -59,10 +59,8 @@ export class SettingsShell {
     if (!this.tabEl) {
       this.tabEl = el("div", "tab");
       this.tabEl.dataset.tabId = "#settings";
-      this.tabEl.appendChild(el("span", "tab-label", "Settings"));
-      const closeBtn = el("button", "tab-close", "×");
-      closeBtn.setAttribute("aria-label", "Close settings");
-      closeBtn.title = "Close settings";
+      const { label, closeBtn } = createTabChrome("Settings", "Close settings", "Close settings");
+      this.tabEl.appendChild(label);
       closeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         this.close(true);

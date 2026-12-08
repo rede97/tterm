@@ -21,6 +21,7 @@ import {
 import { SERIAL_BAUD_RATES, SERIAL_FRAMES } from "../core/common";
 import { type ConfigState, configStore } from "../core/store";
 import type { SerialFrame } from "../core/types";
+import { createSettingsPanel } from "../ui/dom";
 import { html, itemRow, nothing, render, repeat, section } from "../ui/lit";
 import { syncSelectTexts, ttSelect } from "../ui/select";
 import { serialProfileSummary, showSerialProfileEditor } from "./serialprofileeditor";
@@ -61,10 +62,7 @@ function findSerialPanel(root: HTMLElement): HTMLElement | null {
 }
 
 export function createSerialPanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "serial";
-  panel.style.display = "none";
+  const panel = createSettingsPanel("serial");
   renderSerialPanel(panel);
   return panel;
 }

@@ -3,6 +3,7 @@
 
 import { loadAllWtData } from "../config/wt-profiles";
 import { configStore } from "../core/store";
+import { el } from "../ui/dom";
 import { attachOverlayScrollbar } from "../ui/overlay-scroll";
 import { showToast } from "../ui/toast";
 import { parseFontFamily, updateFontStack } from "../util/fontconfig";
@@ -84,24 +85,16 @@ export function createSettingsContent(): HTMLElement {
   syncHeader("general");
   scroll.appendChild(header);
 
-  // Create panels
+  // Create panels (General stays referenced for the dirty-state listener).
   const panelGeneral = createGeneralPanel();
-  scroll.appendChild(panelGeneral);
-
-  const panelAppearance = createAppearancePanel();
-  scroll.appendChild(panelAppearance);
-
-  const panelProfile = createProfilePanel();
-  scroll.appendChild(panelProfile);
-
-  const panelSsh = createSshPanel();
-  scroll.appendChild(panelSsh);
-
-  const panelSerial = createSerialPanel();
-  scroll.appendChild(panelSerial);
-
-  const panelShortcuts = createShortcutsPanel();
-  scroll.appendChild(panelShortcuts);
+  scroll.append(
+    panelGeneral,
+    createAppearancePanel(),
+    createProfilePanel(),
+    createSshPanel(),
+    createSerialPanel(),
+    createShortcutsPanel(),
+  );
 
   body.appendChild(scroll);
 
@@ -141,8 +134,7 @@ export function createSettingsContent(): HTMLElement {
     applyBtn.classList.toggle("applied", !dirty);
   };
 
-  const spacer = document.createElement("div");
-  spacer.style.flex = "1";
+  const spacer = el("div", "editor-spacer");
   footer.appendChild(spacer);
 
   // Revert button

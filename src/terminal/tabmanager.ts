@@ -18,7 +18,7 @@ import type {
   TabType,
   WsConnectResult,
 } from "../core/types";
-import { mustGetById } from "../ui/dom";
+import { createTabChrome, mustGetById } from "../ui/dom";
 import { addForward, type NewForward } from "../ui/forwarding";
 import { showToast } from "../ui/toast";
 import { showTabCloseConfirm } from "./closetab";
@@ -187,9 +187,11 @@ export class TabManager {
     badge.className = "tab-badge";
     el.appendChild(badge);
 
-    const label = document.createElement("span");
-    label.className = "tab-label";
-    label.textContent = tab.label;
+    const { label, closeBtn } = createTabChrome(
+      tab.label,
+      `Close ${tab.label}`,
+      "Close tab (Shift-click skips confirmation)",
+    );
     el.appendChild(label);
 
     // Tabs are equal-width now, so names are often truncated: the hover
@@ -197,11 +199,6 @@ export class TabManager {
     // OSC title changes).
     el.title = tab.label;
 
-    const closeBtn = document.createElement("button");
-    closeBtn.className = "tab-close";
-    closeBtn.textContent = "×";
-    closeBtn.setAttribute("aria-label", `Close ${tab.label}`);
-    closeBtn.title = "Close tab (Shift-click skips confirmation)";
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       // Design: × expands into a confirm X; Shift+× closes at once.

@@ -6,14 +6,12 @@
 // re-render resets them.
 
 import { type ConfigState, configStore } from "../core/store";
+import { createSettingsPanel } from "../ui/dom";
 import { html, itemRow, nothing, render, repeat, section } from "../ui/lit";
 import { syncSelectTexts, ttSelect } from "../ui/select";
 
 export function createProfilePanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "profile";
-  panel.style.display = "none";
+  const panel = createSettingsPanel("profile");
   renderProfilePanel(panel);
   return panel;
 }

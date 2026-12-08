@@ -10,6 +10,35 @@ export function el(tag: string, className: string, text?: string): HTMLElement {
   return e;
 }
 
+/**
+ * Settings panel shell — every panel factory builds the same wrapper; only
+ * General starts visible (the sidebar selects it on open).
+ */
+export function createSettingsPanel(name: string, hidden = true): HTMLElement {
+  const panel = document.createElement("div");
+  panel.className = "settings-panel-content";
+  panel.dataset.panel = name;
+  if (hidden) panel.style.display = "none";
+  return panel;
+}
+
+/** Tab label + close button, shared by session tabs and the settings pseudo-tab. */
+export function createTabChrome(
+  labelText: string,
+  closeAriaLabel: string,
+  closeTitle: string,
+): { label: HTMLElement; closeBtn: HTMLButtonElement } {
+  const label = document.createElement("span");
+  label.className = "tab-label";
+  label.textContent = labelText;
+  const closeBtn = document.createElement("button");
+  closeBtn.className = "tab-close";
+  closeBtn.textContent = "×";
+  closeBtn.setAttribute("aria-label", closeAriaLabel);
+  closeBtn.title = closeTitle;
+  return { label, closeBtn };
+}
+
 // -- Auto-escaping HTML tagged template --
 //
 // innerHTML with hand-interpolated values is an XSS hatch: every ${} needs

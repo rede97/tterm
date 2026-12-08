@@ -89,9 +89,9 @@ export function showSerialProfileEditor(opts: SerialProfileEditorOptions): void 
         <span class="sp-label">Flow control</span>
         <div class="sp-select-slot" data-field="flowControl"></div>
       </div>
-      <div class="sp-footer">
+      <div class="editor-footer sp-footer">
         ${opts.editName ? `<button type="button" class="tt-btn tt-btn-danger sp-delete">Delete</button>` : ""}
-        <span class="sp-spacer"></span>
+        <span class="editor-spacer"></span>
         <button type="button" class="tt-btn tt-btn-ghost sp-cancel">Cancel</button>
         <button type="button" class="tt-btn tt-btn-primary sp-save">Save</button>
       </div>

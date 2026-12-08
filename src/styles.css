@@ -244,7 +244,8 @@ body {
   color: var(--tt-chrome-muted);
 }
 
-.profile-separator {
+/* Directory menu + tab context menu separators are the same rule. */
+.menu-separator {
   height: 1px;
   background: var(--tt-line);
   margin: 4px 0;
@@ -301,7 +302,8 @@ body {
   cursor: default;
 }
 
-#quick-status .qs-dot {
+#quick-status::after {
+  content: "";
   position: absolute;
   right: 5px;
   bottom: 5px;
@@ -312,7 +314,7 @@ body {
 }
 
 /* Down: small red badge (design: only disconnected gets a dot). */
-#quick-status[data-state="down"] .qs-dot {
+#quick-status[data-state="down"]::after {
   display: block;
   background: var(--tt-bad);
 }
@@ -761,7 +763,8 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   font-variant-numeric: tabular-nums;
 }
 
-.qp-led i {
+.qp-led::before {
+  content: "";
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -775,7 +778,7 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   color: var(--tt-ok);
 }
 
-.qp-led.on i {
+.qp-led.on::before {
   background: var(--tt-ok);
   border-color: var(--tt-ok);
 }
@@ -1754,12 +1757,6 @@ body.tt-glass .ime-box {
   color: var(--tt-text);
 }
 
-.tab-context-menu .menu-separator {
-  height: 1px;
-  background: var(--tt-line);
-  margin: 4px 0;
-}
-
 /* -- color submenu -- */
 
 .menu-submenu-wrap {
@@ -2652,14 +2649,19 @@ input[type="number"] {
   border-color: var(--tt-focus);
 }
 
-.te-footer {
+/* Editor footers share one row layout; only the top gap differs. */
+.editor-footer {
   display: flex;
   gap: 8px;
-  margin-top: 14px;
 }
 
-.te-spacer {
+.editor-spacer {
   flex: 1;
+}
+
+.te-footer,
+.sp-footer {
+  margin-top: 14px;
 }
 
 /* theme preview swatches */
@@ -3662,13 +3664,7 @@ body[data-skin="cursor"] .check-box:checked::after {
 }
 
 .she-footer {
-  display: flex;
-  gap: 8px;
   margin-top: 16px;
-}
-
-.she-spacer {
-  flex: 1;
 }
 
 /* Forward table chrome → src/ui/kit/forwardtable.css */
@@ -3772,16 +3768,6 @@ body[data-skin="cursor"] .check-box:checked::after {
   font-size: var(--tt-fs-caption);
   line-height: 1.4;
   color: var(--tt-muted);
-}
-
-.sp-footer {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.sp-spacer {
-  flex: 1;
 }
 
 /* ---- Settings: Keyboard panel ---- */

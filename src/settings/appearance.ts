@@ -12,6 +12,7 @@
 import { Copy, createElement } from "lucide";
 import { dedupeThemeName } from "../config/custom-themes";
 import { type ConfigState, configStore } from "../core/store";
+import { createSettingsPanel } from "../ui/dom";
 import {
   html,
   itemRow,
@@ -66,10 +67,7 @@ function mirrorPendingTheme(panel: HTMLElement): void {
 }
 
 export function createAppearancePanel(): HTMLElement {
-  const panel = document.createElement("div");
-  panel.className = "settings-panel-content";
-  panel.dataset.panel = "appearance";
-  panel.style.display = "none";
+  const panel = createSettingsPanel("appearance");
   renderPanel(panel);
   // Font size gets the shared stepper (native spinners are hidden globally).
   // attachStepper wraps the input in place; lit re-renders only touch dynamic

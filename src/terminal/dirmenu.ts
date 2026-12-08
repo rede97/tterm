@@ -118,7 +118,7 @@ export function showDirectoryMenu(anchor: HTMLElement): void {
   const recent = configStore.get("recentDirectories");
   if (recent.length > 0) {
     const sep = document.createElement("div");
-    sep.className = "profile-separator";
+    sep.className = "menu-separator";
     col.appendChild(sep);
     for (const dir of recent) {
       const item = mkItem(Folder, dirName(dir), () => {
@@ -128,7 +128,7 @@ export function showDirectoryMenu(anchor: HTMLElement): void {
       col.appendChild(item);
     }
     const sep2 = document.createElement("div");
-    sep2.className = "profile-separator";
+    sep2.className = "menu-separator";
     col.appendChild(sep2);
     col.appendChild(
       mkItem(Trash2, "Clear history", () => {
