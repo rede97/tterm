@@ -161,8 +161,11 @@ pub fn window_set_fullscreen(window: tauri::Window, on: bool) {
     let _ = window.set_fullscreen(on);
 }
 
-/// Open the WebView2 inspector. Registered only in debug builds (see
-/// `tterm_commands!` in lib.rs), so release builds cannot reach it.
+/// Open the WebView2 inspector. Debug builds only: `open_devtools` exists
+/// only in a devtools-capable build, and the command is registered only
+/// under `cfg(debug_assertions)` (see `tterm_commands!` in lib.rs) — so the
+/// whole function is gated, otherwise a release build fails to compile.
+#[cfg(debug_assertions)]
 #[tauri::command]
 pub fn window_open_devtools(window: tauri::WebviewWindow) {
     window.open_devtools();
