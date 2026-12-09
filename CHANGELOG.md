@@ -2,6 +2,45 @@
 
 Changes
 
+## v3.0.5
+
+Changes
+
+- **IME behavior is one setting** — Settings → General replaces the two IME
+  toggles with `IME behavior`: `Auto-detect` puts the IME at the drawn caret
+  in agent TUIs (pi, Cursor, Claude), `Pinned` fixes the composition mirror
+  and the candidate window at the window's bottom-left, `Off` leaves xterm's
+  own IME behavior alone. Existing configs migrate on first launch
+- **Modern UI Frosted Glass levels** — the glass toggle is named after VS
+  Code's setting and gains two 3-step sliders: Glass opacity
+  (Subtle / Standard / Solid) and Glass blur (Light / Standard / Heavy).
+  The middle step is the previous look
+- **Clearing the recent-folders history asks first** — Clear history in the
+  "+" menu opens a confirmation instead of wiping the list on one click
+- **Closed tabs no longer stay in memory** — the IME freeze proxy left its
+  `style` getter on xterm's hidden textarea, which kept the terminal, its
+  renderer, DOM and listeners alive after the tab was closed. Opening and
+  closing four tabs used to leave ~500 extra event listeners and ~6 MB of
+  heap behind; both now return to baseline
+- **Failed backend calls no longer hide state** — a failed `share_revoke`
+  keeps the shared badge (the remote session is still live), a failed
+  `pty_kill` keeps the tab instead of orphaning its process, and a failed
+  `pty_resize` on a real session is logged and re-synced
+- **Config writes are serialized and honest** — overlapping writes can no
+  longer drop each other's keys, a failed read or an unparsable
+  `config.json` aborts the write instead of truncating it, and Settings
+  clears its dirty mark only after the write reached disk
+- **Serial flow control, RTS and DTR follow the backend** — the quick panel,
+  the command palette and AI share control update local state only after the
+  backend acknowledges, and a rejected switch rolls the control back
+- **SSH config round-trips its global sections** — the pre-`Host` block and
+  the `Host *` blocks travel with the parsed hosts instead of module
+  globals, so saving one config can no longer write another's globals
+- **Settings lifecycle fixes** — reopening Settings during the first load
+  no longer appends a second page, dismissing it tears down the overlay
+  scrollbar and any open keybinding capture, and pending keybinding / SSH
+  edits are dropped with the page like every other panel's
+
 ## v3.0.4
 
 Changes
