@@ -15,6 +15,7 @@ import { configStore } from "./core/store";
 import { setDirMenuHandlers } from "./terminal/dirmenu";
 import { pasteIntoTerminal } from "./terminal/paste";
 import { setSearchHandlers } from "./terminal/search";
+import { setSerialFlowControl } from "./terminal/serialctl";
 import { setSshAuthTabLookup } from "./terminal/sshauth";
 import type { TerminalTab } from "./terminal/tab";
 import { tabManager } from "./terminal/tabmanager";
@@ -82,8 +83,7 @@ export function initShortcutsWiring(): void {
     setSerialFlow: (id, flow) => {
       const t = tabManager.get(id);
       if (!t) return;
-      t.flowControl = flow;
-      invoke("serial_set_flow_control", { id, flow }).catch(logCatch("serial.setFlow"));
+      setSerialFlowControl(t, flow).catch(logCatch("serial.setFlow"));
     },
     setSerialInputMode: (id, mode) => tabManager.setSerialInputMode(id, mode),
     flipToQuickOpen: (query) => openQuickOpen(query),

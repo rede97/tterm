@@ -309,3 +309,63 @@ describe("SSH in-terminal secret prompts", () => {
     expect(fake.writes.join("")).not.toContain("Trust");
   });
 });
+
+describe("SSH in-terminal prompts — per-tab collectors", () => {
+  beforeAll(() => {
+    initSshAuthDialogs();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSshSecretPromptTab(null);
+    setSshAuthTabLookup(null);
+  });
+
+  const fireAuth = (payload: unknown) => listeners.get("ssh-auth-request")!({ payload });
+
+  it("a prompt on another tab does not cancel the first one", () => {
+    const a = fakeSecretTab("tab-a");
+    const b = fakeSecretTab("tab-b");
+    setSshAuthTabLookup((id) => (id === "tab-a" ? a.tab : id === "tab-b" ? b.tab : undefined));
+
+    fireAuth({ reqId: 70, kind: "password", prompt: "a:", sessionId: "tab-a" });
+    fireAuth({ reqId: 71, kind: "password", prompt: "b:", sessionId: "tab-b" });
+
+    expect(invoke).not.toHaveBeenCalledWith("ssh_auth_response", { reqId: 70, secret: null });
+    a.send("secret-a");
+    a.send("\r");
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 70, secret: "secret-a" });
+    b.send("secret-b");
+    b.send("\r");
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 71, secret: "secret-b" });
+  });
+
+  it("a second prompt on the same tab supersedes the first", () => {
+    const a = fakeSecretTab("tab-a");
+    setSshAuthTabLookup(() => a.tab);
+
+    fireAuth({ reqId: 72, kind: "password", prompt: "first:", sessionId: "tab-a" });
+    fireAuth({ reqId: 73, kind: "password", prompt: "second:", sessionId: "tab-a" });
+
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 72, secret: null });
+    a.send("x");
+    a.send("\r");
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 73, secret: "x" });
+  });
+
+  it("closing one tab only answers that tab's prompt", () => {
+    const a = fakeSecretTab("tab-a");
+    const b = fakeSecretTab("tab-b");
+    setSshAuthTabLookup((id) => (id === "tab-a" ? a.tab : id === "tab-b" ? b.tab : undefined));
+
+    fireAuth({ reqId: 74, kind: "password", prompt: "a:", sessionId: "tab-a" });
+    fireAuth({ reqId: 75, kind: "password", prompt: "b:", sessionId: "tab-b" });
+    cancelSshSecretPromptFor("tab-a");
+
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 74, secret: null });
+    expect(invoke).not.toHaveBeenCalledWith("ssh_auth_response", { reqId: 75, secret: null });
+    b.send("still-here");
+    b.send("\r");
+    expect(invoke).toHaveBeenCalledWith("ssh_auth_response", { reqId: 75, secret: "still-here" });
+  });
+});

@@ -99,6 +99,9 @@ export class TabManager {
   private _resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private _nextPendingSsh = 1;
 
+  private _disposers: Array<() => void> = [];
+  private _listening = false;
+
   constructor(
     tabsContainer: HTMLElement | null = null,
     terminalContainer: HTMLElement | null = null,
@@ -109,32 +112,49 @@ export class TabManager {
     // type until injection; they are never appended.
     this.tabsContainer = tabsContainer ?? document.createElement("div");
     this.terminalContainer = terminalContainer ?? document.createElement("div");
+    // No listeners here: the singleton is built at import time (unit tests
+    // included). initListeners() owns them and dispose() removes them.
+  }
 
-    window.addEventListener("resize", () => this._onResize());
+  /** Register the window / backend listeners. Idempotent; dispose() undoes. */
+  initListeners(): void {
+    if (this._listening) return;
+    this._listening = true;
+
+    const onResize = () => this._onResize();
+    window.addEventListener("resize", onResize);
+    this._disposers.push(() => window.removeEventListener("resize", onResize));
 
     // Backend session state (dead → in-band prompt / respawned): drives the
     // tab-label strikethrough. Reconnect itself is fully backend-managed —
     // the user presses Enter at the prompt printed in the terminal stream.
-    // (Guarded: the module-level singleton is also constructed in unit
-    // tests, where no Tauri IPC bridge exists.)
-    if ("__TAURI_INTERNALS__" in window) {
+    // (Guarded: unit tests have no Tauri IPC bridge.)
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    const track = (job: Promise<() => void>): void => {
+      void job.then((off) => this._disposers.push(off)).catch(swallow);
+    };
+    track(
       listen<{ id: string; alive: boolean }>("session-state", (e) => {
         this.tabs.get(e.payload.id)?.setDisconnected(!e.payload.alive);
         updateQuickButton();
-      });
-      // PTY child exit (shell quit via Ctrl+D / `exit`, external ssh
-      // logout): a deliberate exit closes the tab outright — no dead-mode
-      // reconnect prompt. Non-zero exits (crash, ssh network drop) keep
-      // the dead-mode prompt so the session can be respawned in place.
+      }),
+    );
+    // PTY child exit (shell quit via Ctrl+D / `exit`, external ssh
+    // logout): a deliberate exit closes the tab outright — no dead-mode
+    // reconnect prompt. Non-zero exits (crash, ssh network drop) keep
+    // the dead-mode prompt so the session can be respawned in place.
+    track(
       listen<{ id: string; code: number }>("session-exited", (e) => {
         if (e.payload.code === 0 && this.tabs.has(e.payload.id)) {
           this.closeTab(e.payload.id);
         }
-      });
-      // Tray restore with a picked tab: same-process restores emit this
-      // event directly; cross-process restores park a request file that we
-      // pick up on focus (below).
-      listen<number>("tray-activate-tab", (e) => this.activateTabAt(e.payload));
+      }),
+    );
+    // Tray restore with a picked tab: same-process restores emit this
+    // event directly; cross-process restores park a request file that we
+    // pick up on focus (below).
+    track(listen<number>("tray-activate-tab", (e) => this.activateTabAt(e.payload)));
+    track(
       getCurrentWindow().onFocusChanged((f) => {
         if (!f.payload) return;
         invoke<number | null>("tray_take_pending_tab")
@@ -142,8 +162,14 @@ export class TabManager {
             if (typeof idx === "number") this.activateTabAt(idx);
           })
           .catch(swallow);
-      });
-    }
+      }),
+    );
+  }
+
+  /** Remove every listener initListeners() registered. */
+  dispose(): void {
+    for (const off of this._disposers.splice(0)) off();
+    this._listening = false;
   }
 
   // Tab drag reorder via SortableJS (mature pointer math; forceFallback
@@ -566,6 +592,9 @@ export class TabManager {
   // wrong glyph metrics, causing wide character spacing until next resize.
   private async _ensureFontsReady(tab: TerminalTab): Promise<void> {
     await document.fonts.ready;
+    // The tab can be closed while the fonts load — re-measuring a disposed
+    // xterm throws (the render service is gone).
+    if (tab.destroyed || !this.tabs.has(tab.id)) return;
     const ff = tab.terminal.options.fontFamily;
     tab.terminal.options.fontFamily = "";
     tab.terminal.options.fontFamily = ff;
@@ -625,7 +654,16 @@ export class TabManager {
       // Pending SSH tabs have no backend session yet. UI close must not
       // depend on the backend ack for live sessions.
       if (!id.startsWith("pending-")) {
-        await invoke("pty_kill", { id }).catch(swallow);
+        try {
+          await invoke("pty_kill", { id });
+        } catch (e) {
+          // The backend session may still be alive (poisoned state lock, IPC
+          // failure): tearing the tab down now would leave a process nobody
+          // can reach. Keep the tab and let the user retry.
+          logCatch("pty.kill")(e);
+          showToast(`Failed to close session: ${e}`, "error");
+          return;
+        }
       }
 
       // Panels bound to the dying tab must not outlive it.
@@ -866,6 +904,7 @@ export function initTabManager(
   terminalContainer: HTMLElement,
 ): TabManager {
   Object.assign(tabManager, { tabsContainer, terminalContainer });
+  tabManager.initListeners();
   tabManager.initSortable();
   tabManager.initSettingsShell();
   setTrayTabsProvider(() => ({

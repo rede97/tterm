@@ -15,7 +15,7 @@ import "@fontsource-variable/martian-mono";
 import { refreshConptyImeCaps } from "./config/conpty-ime";
 import { loadCustomThemes } from "./config/custom-themes";
 import { loadSerialProfiles } from "./config/serial-profiles";
-import { loadSshHosts } from "./config/ssh-config";
+import { loadSshConfig } from "./config/ssh-config";
 import { loadSshHistory } from "./config/ssh-history";
 import { loadAllWtData } from "./config/wt-profiles";
 import { logCatch, logError, swallow } from "./core/errorlog";
@@ -214,19 +214,28 @@ listen<{
     invoke("share_screen_response", { req: e.payload.req, snapshot }).catch(
       logCatch("share.screenResponse"),
     );
+  // The backend blocks on every request: a rejected job must answer too, or
+  // the hub waits forever for a snapshot that never arrives.
+  const fail = (err: unknown) => respond({ error: String(err) });
   const tab = tabManager.get(e.payload.id);
   if (!tab) {
     respond({ error: "session has no terminal" });
-  } else if (e.payload.lines) {
-    respond(readShareLines(tab.terminal, e.payload.lines));
-  } else if (e.payload.state) {
-    buildShareState(tab).then(respond);
-  } else if (e.payload.control !== undefined) {
-    applyShareControl(tab, e.payload.control as never).then(respond);
-  } else if (e.payload.format === "png") {
-    tab.buildShareScreenshot(e.payload.scale ?? 2).then(respond);
-  } else {
-    respond(tab.buildShareSnapshot());
+    return;
+  }
+  try {
+    if (e.payload.lines) {
+      respond(readShareLines(tab.terminal, e.payload.lines));
+    } else if (e.payload.state) {
+      buildShareState(tab).then(respond, fail);
+    } else if (e.payload.control !== undefined) {
+      applyShareControl(tab, e.payload.control as never).then(respond, fail);
+    } else if (e.payload.format === "png") {
+      tab.buildShareScreenshot(e.payload.scale ?? 2).then(respond, fail);
+    } else {
+      respond(tab.buildShareSnapshot());
+    }
+  } catch (err) {
+    fail(err);
   }
 });
 initWindowControls();
@@ -243,12 +252,6 @@ getVersion()
   .catch(logCatch("app.version"));
 
 // Load SSH hosts and store in config
-loadSshHosts()
-  .then((hosts) => {
-    configStore.set({ sshHosts: hosts });
-  })
-  .catch(logCatch("ssh.loadHosts"));
-
 // Load system fonts in background (non-blocking)
 invoke<string[]>("list_system_fonts")
   .then((fonts) => {
@@ -260,21 +263,42 @@ invoke<string[]>("list_system_fonts")
 configStore
   .load()
   .then(async () => {
+    // Load WT profiles + VS installs, plus user custom themes
+    // (themes.json — separate from config.json by design). The theme
+    // registry must be in place BEFORE the configured theme is applied, or a
+    // custom theme silently falls back to the first built-in until restart.
+    const wt = await loadAllWtData();
+    await loadCustomThemes();
+
     updateFontStack(parseFontFamily(configStore.get("fontFamily")));
     applyChromeSkin();
     // Terminal chrome background tracks the active theme from the start.
     applyTerminalBackground(findTheme(configStore.get("themeName")).theme);
 
-    // Load WT profiles + VS installs, plus user custom themes
-    // (themes.json — separate from config.json by design).
-    const wt = await loadAllWtData();
-    await loadCustomThemes();
     await loadSerialProfiles();
     await loadSshHistory();
     configStore.set({
       localProfiles: wt.profiles,
       vsInstalls: wt.vsInstalls,
     });
+
+    // SSH hosts join the ordered startup: a failed read must not wipe the
+    // working copy, and pending panel edits must never be clobbered.
+    try {
+      const doc = await loadSshConfig();
+      const { isSshConfigDirty } = await import("./settings/ssh");
+      if (!isSshConfigDirty()) {
+        configStore.set({
+          sshHosts: doc.hosts,
+          sshConfigGlobals: {
+            globalPreSection: doc.globalPreSection,
+            wildcardSections: doc.wildcardSections,
+          },
+        });
+      }
+    } catch (e) {
+      logCatch("ssh.loadHosts")(e);
+    }
 
     const p = tabManager.defaultLocalProfile();
     if (p) await tabManager.createLocalTab(p.command, p.name);

@@ -56,8 +56,13 @@ export function resumeKeymap(): void {
   _suspended = Math.max(0, _suspended - 1);
 }
 
-/** Reset module state (tests). */
+/** Reset module state (tests). Also drops the window listener + subscription
+ *  so a test file cannot leak a dispatcher into the next one. */
 export function resetKeymapForTests(): void {
+  if (_keydown) window.removeEventListener("keydown", _keydown, true);
+  _keydown = null;
+  _unsubConfig?.();
+  _unsubConfig = null;
   _handlers = {};
   _suspended = 0;
   rebuildLookup();
@@ -69,38 +74,52 @@ export function runCommand(id: string): void {
   _handlers[id]?.();
 }
 
-export function initKeymap(handlers: KeymapHandlers): void {
+let _keydown: ((e: KeyboardEvent) => void) | null = null;
+let _unsubConfig: (() => void) | null = null;
+
+function dispatchKeydown(e: KeyboardEvent): void {
+  if (e.isComposing) return;
+  const combo = comboFromEvent(e);
+  if (!combo) return;
+  const blocked = BLOCKED_BROWSER_COMBOS.has(combo);
+  // Settings key-capture suspends command dispatch but still wants the
+  // OS print dialog suppressed if the user presses Ctrl+Shift+P.
+  if (_suspended > 0) {
+    if (blocked) e.preventDefault();
+    return;
+  }
+  const id = _lookup.get(combo);
+  const handler = id ? _handlers[id] : undefined;
+  if (handler) {
+    e.preventDefault();
+    e.stopPropagation();
+    handler();
+    return;
+  }
+  if (blocked) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}
+
+/** Bind the dispatcher. Idempotent: re-initialising swaps the handlers but
+ *  never stacks a second window listener / config subscription (every command
+ *  used to fire once per past init). Returns a disposer. */
+export function initKeymap(handlers: KeymapHandlers): () => void {
   _handlers = handlers;
   rebuildLookup();
-  configStore.subscribe((keys) => {
-    if (keys.includes("keybindings")) rebuildLookup();
-  });
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.isComposing) return;
-      const combo = comboFromEvent(e);
-      if (!combo) return;
-      const blocked = BLOCKED_BROWSER_COMBOS.has(combo);
-      // Settings key-capture suspends command dispatch but still wants the
-      // OS print dialog suppressed if the user presses Ctrl+Shift+P.
-      if (_suspended > 0) {
-        if (blocked) e.preventDefault();
-        return;
-      }
-      const id = _lookup.get(combo);
-      const handler = id ? _handlers[id] : undefined;
-      if (handler) {
-        e.preventDefault();
-        e.stopPropagation();
-        handler();
-        return;
-      }
-      if (blocked) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    },
-    true,
-  );
+  if (!_keydown) {
+    _keydown = dispatchKeydown;
+    window.addEventListener("keydown", _keydown, true);
+    _unsubConfig = configStore.subscribe((keys) => {
+      if (keys.includes("keybindings")) rebuildLookup();
+    });
+  }
+  return () => {
+    if (_keydown) window.removeEventListener("keydown", _keydown, true);
+    _keydown = null;
+    _unsubConfig?.();
+    _unsubConfig = null;
+    _handlers = {};
+  };
 }

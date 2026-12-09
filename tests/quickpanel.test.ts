@@ -306,6 +306,41 @@ describe("quick panel — serial tab", () => {
     });
   });
 
+  it("auto-reconnect rolls back when the backend rejects the switch", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "session_get_auto_reconnect") return Promise.resolve(false);
+      if (cmd === "session_set_auto_reconnect") return Promise.reject(new Error("nope"));
+      if (cmd === "serial_line_status")
+        return Promise.resolve({ rts: true, cts: true, dtr: true, dsr: true, supported: true });
+      return Promise.resolve(null);
+    });
+    const p = openPanel();
+    switchOf(rowOf(session(p), "Auto-reconnect")!).click();
+    await vi.waitFor(() => {
+      expect(switchOf(rowOf(session(p), "Auto-reconnect")!).classList.contains("on")).toBe(false);
+    });
+    expect(invokeMock).toHaveBeenCalledWith("session_set_auto_reconnect", {
+      id: "tab-7",
+      enabled: true,
+    });
+  });
+
+  it("an auto-reconnect read that lands after a toggle does not overwrite it", async () => {
+    const read = Promise.withResolvers<boolean>();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "session_get_auto_reconnect") return read.promise;
+      if (cmd === "serial_line_status")
+        return Promise.resolve({ rts: true, cts: true, dtr: true, dsr: true, supported: true });
+      return Promise.resolve(null);
+    });
+    const p = openPanel();
+    switchOf(rowOf(session(p), "Auto-reconnect")!).click();
+    expect(switchOf(rowOf(session(p), "Auto-reconnect")!).classList.contains("on")).toBe(true);
+    read.resolve(false); // stale: describes the pre-toggle backend state
+    await read.promise; // its .then handler ran before this continuation
+    expect(switchOf(rowOf(session(p), "Auto-reconnect")!).classList.contains("on")).toBe(true);
+  });
+
   it("flow control select calls serial_set_flow_control; signal rows reflect queried state", async () => {
     const p = openPanel();
     const sec = modem(p);

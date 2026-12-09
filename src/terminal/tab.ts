@@ -467,11 +467,20 @@ export class TerminalTab {
    * real session id.
    */
   syncBackendSize(): void {
+    // A pending SSH tab has no backend session yet — its failure is expected.
+    const pending = this.id.startsWith("pending-");
     invoke("pty_resize", {
       id: this.id,
       cols: this.terminal.cols,
       rows: this.terminal.rows,
-    }).catch(swallow);
+    }).catch((e) => {
+      if (pending) return;
+      // A real session refused the resize: the backend grid now disagrees
+      // with xterm. Record it and re-assert on the next fit instead of
+      // hiding it behind the pending-tab fallback.
+      logCatch("pty.resize")(e);
+      this.needsResize = true;
+    });
   }
 
   fitDeferred(): void {
@@ -565,6 +574,11 @@ export class TerminalTab {
   // Set by destroy(); pending async work (fitDeferred's double-rAF)
   // checks it before touching the disposed terminal.
   private _destroyed = false;
+
+  /** True once destroy() ran — callers must not touch the terminal after. */
+  get destroyed(): boolean {
+    return this._destroyed;
+  }
 
   destroy(): void {
     this._destroyed = true;

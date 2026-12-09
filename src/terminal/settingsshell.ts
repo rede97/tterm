@@ -31,6 +31,9 @@ export class SettingsShell {
   private pageEl: HTMLElement | null = null;
   private tabEl: HTMLElement | null = null;
   private factory: (() => Promise<HTMLElement>) | null = null;
+  /** Bumped on every open/close: a factory result that started before the
+   *  last transition is stale and must not be appended. */
+  private loadGen = 0;
 
   constructor(
     private readonly tabsContainer: HTMLElement,
@@ -81,19 +84,25 @@ export class SettingsShell {
       return;
     }
 
+    const gen = ++this.loadGen;
     const page = await this.factory();
-    // The factory is a dynamic import — genuinely async. If the user
-    // closed settings (or switched to a tab) while it was in flight,
-    // discard the page: appending it now would stick it on screen with
-    // no live settings tab to dismiss it.
-    if (!this.open) return;
+    // The factory is a dynamic import — genuinely async. If the user closed
+    // settings (or switched to a tab) while it was in flight — or reopened it,
+    // which starts a SECOND factory — discard this page: appending it now
+    // would stick a stale page on screen next to the live one.
+    if (!this.open || gen !== this.loadGen) return;
     this.pageEl = page;
     this.terminalContainer.appendChild(this.pageEl);
   }
 
   close(restore = true): void {
+    // Any factory result still in flight belongs to a page that is going away.
+    this.loadGen++;
     if (this.pageEl) {
       if (restore) {
+        // Panels own listeners / observers (overlay scrollbar, keybinding
+        // capture): give them one chance to tear down before the DOM goes.
+        this.pageEl.dispatchEvent(new CustomEvent("tterm-settings-dispose"));
         this.pageEl.remove();
         this.pageEl = null;
       } else {

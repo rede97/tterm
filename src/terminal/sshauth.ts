@@ -44,10 +44,10 @@ let initialized = false;
 let promptTab: SecretPromptTarget | null = null;
 let tabLookup: ((sessionId?: string) => SecretPromptTarget | undefined) | null = null;
 
-let collector: {
-  tabId: string;
-  respond: (secret: string | null) => void;
-} | null = null;
+/** In-flight in-terminal prompts, one per tab. A second prompt for the SAME
+ *  tab supersedes the first (the backend gave up on it); prompts on other
+ *  tabs must never cancel each other. */
+const collectors = new Map<string, (secret: string | null) => void>();
 
 export function setSshSecretPromptTab(tab: SecretPromptTarget | null): void {
   promptTab = tab;
@@ -61,7 +61,7 @@ export function setSshAuthTabLookup(
 
 /** Answer an in-flight in-terminal prompt with null (tab closed). */
 export function cancelSshSecretPromptFor(tabId: string): void {
-  if (collector?.tabId === tabId) collector.respond(null);
+  collectors.get(tabId)?.(null);
 }
 
 export function initSshAuthDialogs(): void {
@@ -92,7 +92,7 @@ function showAuthPrompt(payload: SshAuthRequest): void {
 }
 
 function collectSecretInTerminal(tab: SecretPromptTarget, payload: SshAuthRequest): void {
-  collector?.respond(null);
+  collectors.get(tab.id)?.(null);
 
   let responded = false;
   let buf = "";
@@ -101,14 +101,14 @@ function collectSecretInTerminal(tab: SecretPromptTarget, payload: SshAuthReques
   const respond = (secret: string | null): void => {
     if (responded) return;
     responded = true;
-    collector = null;
+    if (collectors.get(tab.id) === respond) collectors.delete(tab.id);
     disposable?.dispose();
     tab.muteInput?.(false);
     tab.terminal.write("\r\n");
     invoke("ssh_auth_response", { reqId: payload.reqId, secret }).catch(reportError);
   };
 
-  collector = { tabId: tab.id, respond };
+  collectors.set(tab.id, respond);
   tab.muteInput?.(true);
   const prompt = payload.prompt.endsWith(" ") ? payload.prompt : `${payload.prompt} `;
   tab.terminal.write(`\r\n${prompt}`);

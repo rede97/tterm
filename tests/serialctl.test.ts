@@ -10,7 +10,13 @@ const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn(() => Promise.resol
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { configStore } from "../src/core/store";
-import { setSerialOutputNewline, setSerialProfile } from "../src/terminal/serialctl";
+import {
+  setSerialDtr,
+  setSerialFlowControl,
+  setSerialOutputNewline,
+  setSerialProfile,
+  setSerialRts,
+} from "../src/terminal/serialctl";
 import type { TerminalTab } from "../src/terminal/tab";
 
 function fakeSerialTab(): TerminalTab {
@@ -70,5 +76,36 @@ describe("quick-panel serial controls are session-only", () => {
     await setSerialOutputNewline(tab, "cr-in-lf");
     expect(tab.outputNewline).toBe("cr-in-lf");
     expect(configStore.get("serialProfile")).toBe("Normal");
+  });
+});
+
+describe("serial flow / modem lines commit on the backend ack", () => {
+  it("setSerialFlowControl writes the tab field only after the ack", async () => {
+    const tab = fakeSerialTab();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    invokeMock.mockImplementationOnce(() => promise);
+
+    const job = setSerialFlowControl(tab, "hardware");
+    expect(tab.flowControl).toBe("none"); // not yet — backend still pending
+    resolve();
+    await job;
+    expect(tab.flowControl).toBe("hardware");
+  });
+
+  it("setSerialFlowControl leaves the tab field alone when the backend rejects", async () => {
+    const tab = fakeSerialTab();
+    invokeMock.mockRejectedValueOnce(new Error("port gone"));
+
+    await expect(setSerialFlowControl(tab, "software")).rejects.toThrow("port gone");
+    expect(tab.flowControl).toBe("none");
+  });
+
+  it("setSerialRts / setSerialDtr hit the backend and touch no tab field", async () => {
+    const tab = fakeSerialTab();
+    await setSerialRts(tab, true);
+    await setSerialDtr(tab, false);
+    expect(invokeMock).toHaveBeenCalledWith("serial_set_rts", { id: "tab-1", on: true });
+    expect(invokeMock).toHaveBeenCalledWith("serial_set_dtr", { id: "tab-1", on: false });
+    expect(tab.flowControl).toBe("none");
   });
 });

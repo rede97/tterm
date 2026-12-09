@@ -9,6 +9,7 @@ import {
   initKeymap,
   KEY_COMMANDS,
   parseCombo,
+  resetKeymapForTests,
   resolveKeybindings,
   resumeKeymap,
   suspendKeymap,
@@ -294,5 +295,25 @@ describe("command registry", () => {
     expect(commandListed(byId["tterm.shareStop"]!, local)).toBe(false);
     expect(commandListed(byId["tterm.shareStop"]!, { ...local, shared: true })).toBe(true);
     expect(commandListed(byId["tterm.clearSshTempHistory"]!, local)).toBe(true);
+  });
+});
+
+describe("keymap init is idempotent", () => {
+  it("a second initKeymap swaps handlers without stacking listeners", () => {
+    configStore.set({ keybindings: {} });
+    const fired: string[] = [];
+    initKeymap(new Proxy({}, { get: (_, id) => () => fired.push(`first:${String(id)}`) }) as never);
+    try {
+      initKeymap(
+        new Proxy({}, { get: (_, id) => () => fired.push(`second:${String(id)}`) }) as never,
+      );
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "w", ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+      // One listener: a stacked second listener fired the handler twice.
+      expect(fired).toEqual(["second:workbench.action.closeTab"]);
+    } finally {
+      resetKeymapForTests();
+    }
   });
 });

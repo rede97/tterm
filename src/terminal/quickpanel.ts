@@ -40,6 +40,7 @@ import { attachOverlayScrollbar } from "../ui/overlay-scroll";
 import { dismissChromePopups, registerChromePopup } from "../ui/popups";
 import { closeAllSelects, syncSelectTexts, type TtSelectGroup } from "../ui/select";
 import { showToast } from "../ui/toast";
+import { setSerialDtr, setSerialFlowControl, setSerialRts } from "./serialctl";
 import type { TerminalTab } from "./tab";
 
 // ---- Injected handlers ----
@@ -82,6 +83,9 @@ interface QuickPanelState {
   // Auto-reconnect flag, corrected asynchronously by session_get_auto_reconnect.
   autoReconnect: boolean;
   autoReconnectQueried: boolean;
+  // Bumped by every toggle: an in-flight read that started before it
+  // describes the pre-toggle backend state and must not win.
+  autoReconnectGen: number;
   // Modem line status; null until the first serial_line_status answer lands.
   lines: SerialLineState | null;
   linesSupported: boolean;
@@ -109,6 +113,7 @@ function stateFor(tab: TerminalTab): QuickPanelState {
       tabId: tab.id,
       autoReconnect: false,
       autoReconnectQueried: false,
+      autoReconnectGen: 0,
       lines: null,
       linesSupported: true,
       linesQueried: false,
@@ -210,11 +215,18 @@ function actionsFor(tab: TerminalTab, st: QuickPanelState): QpPanelActions {
         .catch(logCatch("clipboard.write"));
     },
     onAutoReconnect: (on) => {
+      const previous = st.autoReconnect;
       st.autoReconnect = on;
+      st.autoReconnectGen++;
       renderPanel(tab);
-      invoke("session_set_auto_reconnect", { id: tab.id, enabled: on }).catch((e) =>
-        showToast(`Auto-reconnect: ${e}`, "error"),
-      );
+      invoke("session_set_auto_reconnect", { id: tab.id, enabled: on }).catch((e) => {
+        // The backend kept the old value — put the control back.
+        if (panelState === st && panelTabId === tab.id) {
+          st.autoReconnect = previous;
+          renderPanel(tab);
+        }
+        showToast(`Auto-reconnect: ${e}`, "error");
+      });
     },
     onConnectToggle: () => {
       if (st.connectBusy) return;
@@ -275,22 +287,41 @@ function actionsFor(tab: TerminalTab, st: QuickPanelState): QpPanelActions {
         .catch(logCatch("serial.setOutputNewline"));
       renderPanel(tab);
     },
+    // Local state follows the backend ack: a rejected switch must not leave
+    // the control showing a mode the link never got.
     onFlow: (v) => {
-      tab.flowControl = v as SerialFlowControl;
-      renderPanel(tab);
-      invoke("serial_set_flow_control", { id: tab.id, flow: v })
-        .then(() => queryLineStatus(tab, st))
-        .catch((e) => showToast(`Flow control: ${e}`, "error"));
+      setSerialFlowControl(tab, v as SerialFlowControl)
+        .then(() => {
+          if (panelState !== st || panelTabId !== tab.id) return;
+          renderPanel(tab);
+          queryLineStatus(tab, st);
+        })
+        .catch((e) => {
+          if (panelState === st && panelTabId === tab.id) renderPanel(tab);
+          showToast(`Flow control: ${e}`, "error");
+        });
     },
     onRts: (on) => {
-      if (st.lines) st.lines = { ...st.lines, rts: on };
-      renderPanel(tab);
-      invoke("serial_set_rts", { id: tab.id, on }).catch((e) => showToast(`RTS: ${e}`, "error"));
+      setSerialRts(tab, on)
+        .then(() => {
+          if (st.lines) st.lines = { ...st.lines, rts: on };
+          if (panelState === st && panelTabId === tab.id) renderPanel(tab);
+        })
+        .catch((e) => {
+          if (panelState === st && panelTabId === tab.id) renderPanel(tab);
+          showToast(`RTS: ${e}`, "error");
+        });
     },
     onDtr: (on) => {
-      if (st.lines) st.lines = { ...st.lines, dtr: on };
-      renderPanel(tab);
-      invoke("serial_set_dtr", { id: tab.id, on }).catch((e) => showToast(`DTR: ${e}`, "error"));
+      setSerialDtr(tab, on)
+        .then(() => {
+          if (st.lines) st.lines = { ...st.lines, dtr: on };
+          if (panelState === st && panelTabId === tab.id) renderPanel(tab);
+        })
+        .catch((e) => {
+          if (panelState === st && panelTabId === tab.id) renderPanel(tab);
+          showToast(`DTR: ${e}`, "error");
+        });
     },
   };
 }
@@ -339,9 +370,12 @@ function renderPanel(tab: TerminalTab): void {
   // reconnect) reset the relevant flag first.
   if ((tab.type === "ssh" || tab.type === "serial") && !st.autoReconnectQueried) {
     st.autoReconnectQueried = true;
+    const gen = st.autoReconnectGen;
     invoke<boolean>("session_get_auto_reconnect", { id: tab.id })
       .then((v) => {
         if (panelTabId !== tab.id || panelState !== st) return;
+        // A toggle landed while this read was in flight.
+        if (gen !== st.autoReconnectGen) return;
         st.autoReconnect = v;
         renderPanel(tab);
       })

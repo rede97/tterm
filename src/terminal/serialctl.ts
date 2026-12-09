@@ -8,11 +8,18 @@
 //   setSerialInputMode      frontend input modes (normal/echo/line)
 //   setSerialEnterNewline   frontend Enter terminator
 //   setSerialOutputNewline  backend output newline
+//   setSerialFlowControl    backend flow mode (tab field after the ack)
+//   setSerialRts/Dtr        backend modem lines (no tab field)
 
 import { invoke } from "@tauri-apps/api/core";
 import { findSerialProfile } from "../config/serial-profiles";
 import { parseSerialFrame } from "../core/common";
-import type { SerialEnterNewline, SerialInputMode, SerialOutputNewline } from "../core/types";
+import type {
+  SerialEnterNewline,
+  SerialFlowControl,
+  SerialInputMode,
+  SerialOutputNewline,
+} from "../core/types";
 import type { TerminalTab } from "./tab";
 
 function serialTab(tab: TerminalTab | undefined): TerminalTab | undefined {
@@ -79,4 +86,31 @@ export async function setSerialFrame(tab: TerminalTab | undefined, frame: string
   const { dataBits, parity, stopBits } = parseSerialFrame(frame);
   await invoke("serial_set_frame", { id: t.id, dataBits, parity, stopBits });
   t.serialFrame = frame;
+}
+
+// Live flow-control switch (this session only). The tab field is written only
+// after the backend ack, so a rejected switch never leaves the UI claiming a
+// mode the link never got.
+export async function setSerialFlowControl(
+  tab: TerminalTab | undefined,
+  flow: SerialFlowControl,
+): Promise<void> {
+  const t = serialTab(tab);
+  if (!t) return;
+  await invoke("serial_set_flow_control", { id: t.id, flow });
+  t.flowControl = flow;
+}
+
+// Live RTS / DTR drive (this session only). No tab field: the panel's line
+// state is refreshed by the caller after these resolve.
+export async function setSerialRts(tab: TerminalTab | undefined, on: boolean): Promise<void> {
+  const t = serialTab(tab);
+  if (!t) return;
+  await invoke("serial_set_rts", { id: t.id, on });
+}
+
+export async function setSerialDtr(tab: TerminalTab | undefined, on: boolean): Promise<void> {
+  const t = serialTab(tab);
+  if (!t) return;
+  await invoke("serial_set_dtr", { id: t.id, on });
 }

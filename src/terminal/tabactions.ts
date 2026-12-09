@@ -62,7 +62,15 @@ export async function shareTab(mgr: TabManager, id: string): Promise<void> {
   const tab = mgr.tabs.get(id);
   if (!tab) return;
   if (tab.shared) {
-    await invoke("share_revoke", { id }).catch(logCatch("share.revoke"));
+    try {
+      await invoke("share_revoke", { id });
+    } catch (e) {
+      // The remote session is still live: clearing the local state here would
+      // hide a share the user thinks they stopped.
+      logCatch("share.revoke")(e);
+      showToast(`Failed to stop sharing: ${e}`, "error");
+      return;
+    }
     tab.shared = false;
     tab.shareUrl = undefined;
     tab.tabElement.classList.remove("shared");

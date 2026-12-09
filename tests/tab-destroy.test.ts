@@ -106,3 +106,29 @@ describe("TerminalTab.destroy cleanup chain", () => {
     expect(sockets.length).toBe(before);
   });
 });
+
+describe("TerminalTab.syncBackendSize", () => {
+  const rejecting = (cmd: string) =>
+    cmd === "pty_resize" ? Promise.reject(new Error("no session")) : Promise.resolve(null);
+
+  it("marks a real session for re-sync when pty_resize fails", async () => {
+    const { tab } = makeTab("tab-1");
+    invokeMock.mockImplementation(rejecting);
+
+    tab.syncBackendSize();
+
+    await vi.waitFor(() => expect(tab.needsResize).toBe(true));
+  });
+
+  it("stays silent for a pending SSH tab", async () => {
+    const { tab } = makeTab("pending-ssh-1");
+    invokeMock.mockImplementation(rejecting);
+
+    tab.syncBackendSize();
+
+    // The rejection handler runs in a microtask; nothing must be flagged.
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(tab.needsResize).toBe(false);
+  });
+});

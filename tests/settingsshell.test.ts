@@ -78,3 +78,53 @@ describe("SettingsShell suspend vs dismiss", () => {
     expect(closeBtn?.title).toBe("Close settings");
   });
 });
+
+describe("SettingsShell load race + teardown", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("a reopen while the first factory is in flight appends exactly one page", async () => {
+    const tabsContainer = document.createElement("div");
+    const terminalContainer = document.createElement("div");
+    document.body.append(tabsContainer, terminalContainer);
+    const hooks = { hideActiveView: vi.fn(), restoreActiveView: vi.fn(), syncStrip: vi.fn() };
+    const shell = new SettingsShell(tabsContainer, terminalContainer, hooks);
+    const gates = [Promise.withResolvers<HTMLElement>(), Promise.withResolvers<HTMLElement>()];
+    let calls = 0;
+    shell.setFactory(() => gates[calls++].promise);
+
+    shell.toggle(); // load #1 in flight
+    shell.close(true); // dismissed before it landed
+    shell.toggle(); // reopen → load #2 in flight
+
+    const stale = document.createElement("div");
+    stale.className = "settings-page stale";
+    gates[0].resolve(stale);
+    await gates[0].promise;
+    expect(terminalContainer.querySelectorAll(".settings-page")).toHaveLength(0);
+
+    const live = document.createElement("div");
+    live.className = "settings-page live";
+    gates[1].resolve(live);
+    await vi.waitFor(() => {
+      expect(terminalContainer.querySelectorAll(".settings-page")).toHaveLength(1);
+    });
+    expect(terminalContainer.querySelector(".settings-page")?.classList.contains("live")).toBe(
+      true,
+    );
+  });
+
+  it("dismiss dispatches tterm-settings-dispose before removing the page", async () => {
+    const { shell, terminalContainer } = makeShell();
+    await open(shell, terminalContainer);
+    const page = terminalContainer.querySelector(".settings-page") as HTMLElement;
+    const disposed = vi.fn();
+    page.addEventListener("tterm-settings-dispose", disposed);
+
+    shell.close(true);
+
+    expect(disposed).toHaveBeenCalledTimes(1);
+    expect(terminalContainer.contains(page)).toBe(false);
+  });
+});

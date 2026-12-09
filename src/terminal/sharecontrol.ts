@@ -11,9 +11,12 @@ import { invoke } from "@tauri-apps/api/core";
 import type { NewForward } from "../ui/forwarding";
 import {
   setSerialBaud,
+  setSerialDtr,
   setSerialEnterNewline,
+  setSerialFlowControl,
   setSerialInputMode,
   setSerialOutputNewline,
+  setSerialRts,
 } from "./serialctl";
 import type { TerminalTab } from "./tab";
 
@@ -123,8 +126,7 @@ export async function applyShareControl(
       applied.push(`outputNewline=${s.outputNewline}`);
     }
     if (s.flowControl !== undefined) {
-      await invoke("serial_set_flow_control", { id: tab.id, flow: s.flowControl });
-      tab.flowControl = s.flowControl;
+      await setSerialFlowControl(tab, s.flowControl as never);
       applied.push(`flowControl=${s.flowControl}`);
     }
     if (s.baud !== undefined) {
@@ -132,11 +134,11 @@ export async function applyShareControl(
       applied.push(`baud=${s.baud}`);
     }
     if (s.rts !== undefined) {
-      await invoke("serial_set_rts", { id: tab.id, on: s.rts });
+      await setSerialRts(tab, s.rts);
       applied.push(`rts=${s.rts}`);
     }
     if (s.dtr !== undefined) {
-      await invoke("serial_set_dtr", { id: tab.id, on: s.dtr });
+      await setSerialDtr(tab, s.dtr);
       applied.push(`dtr=${s.dtr}`);
     }
   }
