@@ -23,7 +23,16 @@ $dll = Join-Path $output "conpty.dll"
 $console = Join-Path $output "OpenConsole.exe"
 
 function Test-Hash($Path, $Expected) {
-    return (Test-Path $Path) -and ((Get-FileHash $Path -Algorithm SHA256).Hash -eq $Expected)
+    if (-not (Test-Path $Path)) { return $false }
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { $bytes = $sha.ComputeHash($stream) } finally { $sha.Dispose() }
+    }
+    finally {
+        $stream.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes).Replace("-", "") -eq $Expected)
 }
 
 function Stage-Binaries {
