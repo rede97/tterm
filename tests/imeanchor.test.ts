@@ -1,7 +1,6 @@
 import type { Terminal } from "@xterm/xterm";
 import { describe, expect, it } from "vitest";
-import { describeImeAnchor, imeAnchorCell } from "../src/util/imeanchor";
-import type { CursorPositionFilter } from "../src/util/imefilter";
+import { type CursorPositionFilter, describeImeAnchor, imeAnchorCell } from "../src/util/ime";
 
 interface CellInit {
   inverse?: boolean;

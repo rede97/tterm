@@ -16,13 +16,7 @@ import type {
   TabType,
 } from "../core/types";
 import { reattachDelayForAttempt, shouldAutoReattach } from "../util/disconnect";
-import type { ImeAnchorDump } from "../util/imeanchor";
-import { cursorPixelPos, describeImeAnchor, imeAnchorCell } from "../util/imeanchor";
-import { getImeDebugFlags, ImeBox, imeMirrorActiveFor } from "../util/imebox";
-import { CursorPositionFilter } from "../util/imefilter";
-import { type FreezeHandle, patchImeFreeze } from "../util/imefreeze";
-import { IME_PIN_PAD, imePinnedOrigin, isImePinned } from "../util/imepin";
-import { imeAnchorPolicy } from "../util/imepolicy";
+import { type FreezeHandle, IME, type ImeAnchorDump, type ImeBox } from "../util/ime";
 import { applyProgressToTabElement, parseOsc9Progress } from "../util/osc";
 import { createSerialInputHandler } from "../util/serialinput";
 import { SizeHint } from "../util/sizehint";
