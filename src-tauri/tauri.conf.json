@@ -4,9 +4,9 @@
   "version": "3.0.1",
   "identifier": "com.rede.tterm",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "bun run conpty:fetch && npm run dev",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "bun run conpty:fetch && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -27,6 +27,11 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      ".conpty/conpty.dll": "conpty.dll",
+      ".conpty/OpenConsole.exe": "OpenConsole.exe",
+      "conpty/LICENSE": "conpty-LICENSE.txt"
+    },
     "targets": "all",
     "createUpdaterArtifacts": true,
     "license": "MIT",

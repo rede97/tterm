@@ -4,7 +4,7 @@
 //   1. Stable-run cursor filter  — settled cursor estimate during redraws
 //   2. Anchor computation        — fake-caret scan for cursor-hiding agent TUIs
 //   3. Corner pinning            — "Pinned" behaviour origin
-//   4. Behaviour policy          — settings + Win10 ConPTY probe
+//   4. Behaviour policy          — Settings → IME behavior
 //   5. Composition mirror        — the one component (pure display)
 //   6. Freeze proxy              — pins xterm's hidden textarea mid-composition
 //   7. `IME`                     — the interface group callers use
@@ -14,7 +14,6 @@
 // devhooks, main) go through the `IME` group at the bottom.
 
 import type { IBufferCell, Terminal } from "@xterm/xterm";
-import { getConptyImeCaps } from "../config/conpty-ime";
 import { swallow } from "../core/errorlog";
 import { configStore } from "../core/store";
 import type { ImeBehavior } from "../core/types";
@@ -100,35 +99,25 @@ export class CursorPositionFilter {
 // Agent TUIs hide the hardware cursor (`\x1b[?25l`) and draw their own as a
 // 1–2 cell inverse-video caret (`\x1b[7m` / Ink `chalk.inverse`). They park
 // the real cursor at line-end after painting, so buffer.cursorX/Y is the
-// wrong IME spot. Windows 10 ConPTY often swallows DECTCEM on the primary
-// buffer, so xterm still reports the cursor as *visible* — the old scan
-// bailed out and the OS candidate window followed the parked end-of-line
-// caret. A unique short fake-caret run is therefore used even when the
-// hardware cursor looks visible. Older ConPTY may also bake SGR 7 into
-// swapped explicit colors (`isInverse()` false); those show up as an
-// isolated cell with both fg and bg set.
+// wrong IME spot. The bundled ConPTY preserves DECTCEM and SGR 7, allowing
+// the scan to run only for a genuinely hidden hardware cursor.
 
 const SHORT_RUN = 2; // 1 cell, or a CJK wide-caret pair
 
 interface CellSnap {
   inverse: boolean;
-  fg: string;
-  bg: string;
   width: number;
 }
 
 export type ImeAnchorWhy = "unique-short-run" | "hidden-nearest-fake" | "fallback";
 
-/** When `scanWhenVisible` is false (Win11 / probe says hide is forwarded),
- *  unique short fake-carets are ignored unless the hardware cursor is hidden. */
+/** Fake-carets are considered only when the application hid the hardware cursor. */
 export interface ImeAnchorPolicy {
   scanEnabled: boolean;
-  scanWhenVisible: boolean;
 }
 
 export const DEFAULT_IME_POLICY: ImeAnchorPolicy = {
   scanEnabled: true,
-  scanWhenVisible: true,
 };
 
 export interface ImeAnchorDump {
@@ -142,46 +131,25 @@ export interface ImeAnchorDump {
   policy: ImeAnchorPolicy;
 }
 
-function colorKey(mode: number, color: number): string {
-  return mode === 0 ? "def" : `${mode}:${color}`;
-}
-
 function snapLine(line: { length: number; getCell: IBufferLineGetCell }): CellSnap[] {
   const out: CellSnap[] = [];
   let cell: IBufferCell | undefined;
   for (let x = 0; x < line.length; x++) {
     cell = line.getCell(x, cell);
     if (!cell) break;
-    out.push({
-      inverse: !!cell.isInverse(),
-      fg: colorKey(cell.getFgColorMode(), cell.getFgColor()),
-      bg: colorKey(cell.getBgColorMode(), cell.getBgColor()),
-      width: cell.getWidth(),
-    });
+    out.push({ inverse: !!cell.isInverse(), width: cell.getWidth() });
   }
   return out;
 }
 
 type IBufferLineGetCell = (x: number, cell?: IBufferCell) => IBufferCell | undefined;
 
-function isIsolatedPainted(row: CellSnap[], x: number): boolean {
-  const c = row[x];
-  // ConPTY-baked reverse: both planes explicit, unlike a colored glyph
-  // (fg only) or a chip (same bg across several cells).
-  if (c.width === 0 || c.bg === "def" || c.fg === "def") return false;
-  const left = x > 0 ? row[x - 1].bg : "def";
-  const rightX = x + Math.max(c.width, 1);
-  const right = rightX < row.length ? row[rightX].bg : "def";
-  return c.bg !== left && c.bg !== right;
-}
-
 function collectFakeCells(rows: CellSnap[][]): CellPos[] {
   const found: CellPos[] = [];
   for (let y = 0; y < rows.length; y++) {
     const row = rows[y];
     for (let x = 0; x < row.length; x++) {
-      if (row[x].width === 0) continue;
-      if (row[x].inverse || isIsolatedPainted(row, x)) found.push({ x, y });
+      if (row[x].width > 0 && row[x].inverse) found.push({ x, y });
     }
   }
   return found;
@@ -238,7 +206,7 @@ function pickAnchor(
   const buf = terminal.buffer.active;
   const hardware = { x: buf.cursorX, y: buf.cursorY };
   const fallback = filter.position() ?? hardware;
-  if (!policy.scanEnabled || (!hidden && !policy.scanWhenVisible)) {
+  if (!policy.scanEnabled || !hidden) {
     return { anchor: fallback, why: "fallback", fakeCells: [], shortRuns: [] };
   }
   const fakeCells = collectFakeCells(snapViewport(terminal));
@@ -375,28 +343,10 @@ export function imePinnedOrigin(
 
 // ---- 4. Behaviour policy ----
 
-// IME fake-caret policy: the Settings toggle (config.json) plus the
-// Win10 ConPTY probe (conpty-ime.json). Pure read of those two stores.
-
-let override: ImeAnchorPolicy | null = null;
-
-/** e2e hatch: force Win10-legacy scan without touching conpty-ime.json. */
-export function setImeAnchorPolicyOverride(policy: ImeAnchorPolicy | null): void {
-  override = policy;
-}
-
+// Only "Auto-detect" infers the caret: "Pinned" uses the window corner and
+// "Off" leaves xterm alone.
 export function imeAnchorPolicy(): ImeAnchorPolicy {
-  if (override) return override;
-  // Only "Auto-detect" infers the caret: "Pinned" uses the window corner and
-  // "Off" leaves xterm alone.
-  const scanEnabled = imeBehavior() === "auto";
-  const caps = getConptyImeCaps();
-  // Unknown / not yet probed: assume Win10-legacy so the first session on
-  // a buggy host is not stuck following line-end. Win11 probe is fast
-  // (registry only) and flips this off within the same startup.
-  const scanWhenVisible =
-    scanEnabled && (caps === null ? true : caps.win10 && !caps.cursorHideForwarded);
-  return { scanEnabled, scanWhenVisible };
+  return { scanEnabled: imeBehavior() === "auto" };
 }
 
 // ---- 5. Composition mirror (the component) ----
@@ -472,9 +422,8 @@ export function imeMirrorActiveFor(cursorHidden: boolean): boolean {
 // __tterm.imeDebug({ suppress: false }) etc., then retry the composition.
 export interface ImeDebugFlags {
   suppress: boolean; // CSS suppression of xterm's composition-view
-  reanchor: boolean; // 200ms re-anchor interval in the freeze proxy
 }
-const debugFlags: ImeDebugFlags = { suppress: true, reanchor: true };
+const debugFlags: ImeDebugFlags = { suppress: true };
 export function getImeDebugFlags(): ImeDebugFlags {
   return { ...debugFlags };
 }
@@ -502,6 +451,7 @@ export class ImeBox {
   private el: HTMLElement;
   private active = false;
   private anchor: CursorPos | null = null;
+  private getPos: (() => CursorPos) | null = null;
   private lingerTimer: number | null = null;
   private fadeTimer: number | null = null;
   private placeRaf: number | null = null;
@@ -519,7 +469,7 @@ export class ImeBox {
     parent.appendChild(this.el);
   }
 
-  // getPos is called exactly once per composition (anti-drift core).
+  // getPos is called at compositionstart and for explicit resize refreshes.
   // shouldMirror gates activation (cursor-hidden / force mode); when it
   // returns false the whole composition is ignored and xterm's native
   // inline composition-view stays in charge.
@@ -528,6 +478,7 @@ export class ImeBox {
     getPos: () => CursorPos,
     shouldMirror: () => boolean = () => true,
   ): void {
+    this.getPos = getPos;
     // OS-level window defocus (Alt+Tab, another TTerm window): with a live
     // TSF composition WebView2 may never deliver the textarea's blur, which
     // would strand the mirror in a background window. Window blur never
@@ -620,6 +571,12 @@ export class ImeBox {
     });
   }
 
+  refreshAnchor(): void {
+    if (!this.active || !this.getPos) return;
+    this.anchor = this.getPos();
+    this._place();
+  }
+
   // Position the box around the stored anchor, clamped inside the parent.
   // Bottom-aligned with the anchor row: the box hugs the cursor line like
   // true inline composition, grows UPWARD as the composition wraps (bottom
@@ -672,6 +629,7 @@ export class ImeBox {
   destroy(): void {
     this._cancelTimers();
     this._hide(); // a destroyed box is inert: no composing/visible state
+    this.getPos = null;
     if (this.windowBlurHandler) {
       window.removeEventListener("blur", this.windowBlurHandler);
       this.windowBlurHandler = null;
@@ -713,6 +671,7 @@ export class ImeBox {
 
 export interface FreezeHandle {
   dispose(): void;
+  refresh(): void;
 }
 
 export function patchImeFreeze(
@@ -727,7 +686,7 @@ export function patchImeFreeze(
   // xterm.open() runs synchronously before this is called, so the textarea
   // already exists; if not, there is nothing to freeze.
   const ta = terminalTextarea(terminal);
-  if (!ta) return { dispose() {} };
+  if (!ta) return { dispose() {}, refresh() {} };
 
   // Filtered cursor position in pixels, relative to the terminal element.
   // Right edge clamped into a safe area: if the frozen textarea sits at the
@@ -742,29 +701,36 @@ export function patchImeFreeze(
   // placed it right on top of the floating composition mirror whenever the
   // cursor sat on the bottom row.
   const SAFE_RIGHT = 220; // typical single-row candidate window width
+  const pinnedPos = (): { x: number; y: number } | null => {
+    if (element.clientWidth <= 0 || element.clientHeight <= 0) return null;
+    const dims = cellDimensions(terminal);
+    const origin = IME.pin.origin(
+      element.clientWidth,
+      element.clientHeight,
+      dims?.width ?? 0,
+      dims?.height ?? 0,
+    );
+    return origin ? { x: origin.x, y: origin.y } : null;
+  };
   const pxPos = (): { x: number; y: number } | null => {
     // Hidden tab / layout churn: skip the tick. A 0 measurement must not
     // write (0,0) — that parks the OS candidate window in the corner.
     if (element.clientWidth <= 0 || element.clientHeight <= 0) return null;
     const cellDims = cellDimensions(terminal);
-    // Fixed input box: bottom-left of the window, no caret inference.
-    if (IME.pin.isPinned()) {
-      const origin = IME.pin.origin(
-        element.clientWidth,
-        element.clientHeight,
-        cellDims?.width ?? 0,
-        cellDims?.height ?? 0,
-      );
-      return origin ? { x: origin.x, y: origin.y } : null;
-    }
-    // Transient invalid geometry (renderer rebuild): skip this tick entirely.
-    if (!cellDims || cellDims.width <= 0 || cellDims.height <= 0) return null;
-    const cell = IME.anchor.cell(terminal, filter, cursorIsHidden(terminal), IME.policy.current());
+    if (IME.pin.isPinned()) return pinnedPos();
+    // Transient invalid geometry (renderer rebuild): use the safe pinned
+    // fallback rather than letting xterm or TSF choose an unmanaged origin.
+    if (!cellDims || cellDims.width <= 0 || cellDims.height <= 0) return pinnedPos();
+    const hidden = cursorIsHidden(terminal);
+    const anchor = IME.anchor.describe(terminal, filter, hidden, IME.policy.current());
+    // A hidden-cursor TUI with no trustworthy fake caret must not fall back
+    // to a transient hardware (0,0) during an OMP resize redraw.
+    if (hidden && anchor.why === "fallback") return pinnedPos();
     const maxX = Math.max(0, element.clientWidth - cellDims.width - SAFE_RIGHT);
     const maxY = Math.max(0, element.clientHeight - cellDims.height);
     return {
-      x: Math.min(cell.x * cellDims.width, maxX),
-      y: Math.min(cell.y * cellDims.height, maxY),
+      x: Math.max(0, Math.min(anchor.anchor.x * cellDims.width, maxX)),
+      y: Math.max(0, Math.min(anchor.anchor.y * cellDims.height, maxY)),
     };
   };
 
@@ -823,6 +789,16 @@ export function patchImeFreeze(
     }
   };
 
+  const refresh = () => {
+    if (left === null || top === null) return;
+    const p = pxPos();
+    if (!p) return;
+    left = p.x;
+    top = p.y;
+    origStyle.left = `${p.x}px`;
+    origStyle.top = `${p.y}px`;
+  };
+
   let blurClearTimer: number | null = null;
   const clearFreeze = () => {
     if (blurClearTimer !== null) {
@@ -859,18 +835,12 @@ export function patchImeFreeze(
       left = p.x;
       top = p.y;
     }
-    // Periodically re-anchor from the filter while composing. Writes go to
-    // origStyle directly, bypassing the freeze Proxy.
+    // Auto has no periodic re-anchor. Active-tab resize may explicitly call
+    // refresh() once after a render; OMP can transiently clear the fake caret
+    // and home the hardware cursor, so untrusted geometry uses pinnedPos.
     stopRefresh();
-    if (IME.box.debugFlags().reanchor) {
-      refreshTimer = window.setInterval(() => {
-        const q = pxPos();
-        if (!q || (q.x === left && q.y === top)) return;
-        left = q.x;
-        top = q.y;
-        origStyle.left = `${q.x}px`;
-        origStyle.top = `${q.y}px`;
-      }, 200);
+    if (IME.pin.isPinned()) {
+      refreshTimer = window.setInterval(refresh, 200);
     }
   };
 
@@ -897,7 +867,7 @@ export function patchImeFreeze(
   ta.addEventListener("blur", onBlur);
   // OS-level window defocus (Alt+Tab, clicking another TTerm window):
   // WebView2 can hold a live TSF composition without delivering the
-  // textarea's blur, leaving the freeze — and its 200ms re-anchor pump —
+  // textarea's blur, leaving the freeze — and Pinned mode's re-anchor timer —
   // pinned to a stale anchor in a background window. Window blur is
   // unambiguous: IME candidate windows are non-activating top-levels, so
   // unlike textarea blur this clears immediately, with no defer tick.
@@ -923,6 +893,7 @@ export function patchImeFreeze(
       // listeners and buffers) survives until something else takes focus.
       Reflect.deleteProperty(ta, "style");
     },
+    refresh,
   };
 }
 
@@ -984,10 +955,9 @@ export interface IME {
       cellHeight: number,
     ): { x: number; y: number; cellH: number } | null;
   };
-  /** Anchor policy: settings + Win10 ConPTY probe. */
+  /** Anchor policy from Settings. */
   policy: {
     current(): ImeAnchorPolicy;
-    override(policy: ImeAnchorPolicy | null): void;
   };
 }
 
@@ -1009,5 +979,5 @@ export const IME: IME = {
   },
   freeze: { patch: patchImeFreeze },
   pin: { pad: IME_PIN_PAD, isPinned: isImePinned, origin: imePinnedOrigin },
-  policy: { current: imeAnchorPolicy, override: setImeAnchorPolicyOverride },
+  policy: { current: imeAnchorPolicy },
 };

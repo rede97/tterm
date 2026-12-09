@@ -10,6 +10,7 @@ jobs:
     runs-on: windows-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      TTERM_CONPTY_ARCH: x64
     permissions:
       contents: write
     steps:
@@ -26,6 +27,8 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -89,3 +92,29 @@ jobs:
           releaseDraft: false
           prerelease: false
           updaterJsonPreferNsis: true
+
+      # Keep the x64 tauri-action as the sole updater-manifest publisher.
+      # ARM64 is an additional NSIS asset, so parallel jobs cannot overwrite
+      # each other's latest.json or platform signatures.
+      - name: Setup ARM64 MSVC toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64_arm64
+
+      - name: Build ARM64 NSIS installer
+        shell: pwsh
+        env:
+          TTERM_CONPTY_ARCH: arm64
+        run: |
+          $env:PATH = "C:\Program Files\LLVM\bin;$env:PATH"
+          clang --version
+          bun run tauri build --target aarch64-pc-windows-msvc --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Upload ARM64 installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $asset = Get-ChildItem "src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe" | Select-Object -First 1
+          if (-not $asset) { throw "ARM64 NSIS installer is missing" }
+          gh release upload "${{ github.ref_name }}" $asset.FullName --clobber

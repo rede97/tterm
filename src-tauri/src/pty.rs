@@ -24,6 +24,45 @@ pub(crate) fn get_shell() -> String {
 // NEWER session that reused the same tab id (reconnect race).
 static SESSION_NONCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+// portable-pty prefers conpty.dll, but silently falls back to the inbox API.
+// Refuse that fallback so terminal behavior and the VT compatibility tests
+// always describe the host we actually ship.
+#[cfg(windows)]
+fn verify_bundled_conpty() -> Result<(), String> {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    use windows::core::w;
+    use windows::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleW};
+
+    let module = unsafe { GetModuleHandleW(w!("conpty.dll")) }
+        .map_err(|_| "bundled conpty.dll was not loaded".to_string())?;
+    let mut name = [0u16; 32768];
+    let n = unsafe { GetModuleFileNameW(Some(module), &mut name) } as usize;
+    if n == 0 || n == name.len() {
+        return Err("cannot resolve the loaded conpty.dll path".into());
+    }
+    let loaded = PathBuf::from(OsString::from_wide(&name[..n]));
+    let expected = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name("conpty.dll");
+    let loaded = loaded.canonicalize().map_err(|e| e.to_string())?;
+    let expected = expected.canonicalize().map_err(|e| e.to_string())?;
+    if loaded != expected {
+        return Err(format!(
+            "ConPTY loaded {}, expected bundled {}",
+            loaded.display(),
+            expected.display()
+        ));
+    }
+    let console = expected.with_file_name("OpenConsole.exe");
+    if !console.is_file() {
+        return Err(format!(
+            "bundled OpenConsole.exe is missing: {}",
+            console.display()
+        ));
+    }
+    Ok(())
+}
+
 // Open a PTY, spawn the child, register it in the session table, and arm the
 // exit watchdog. Returns the (reader, writer) ends for the relay. Shared by
 // the initial spawn and the dead-mode respawn (Enter-to-reconnect).
@@ -36,6 +75,8 @@ fn spawn_pty_child(
 ) -> Result<crate::relay::SessionIo, String> {
     let pty_sys = native_pty_system();
     let pty_pair = pty_sys.openpty(size).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    verify_bundled_conpty()?;
 
     let mut child = pty_pair
         .slave

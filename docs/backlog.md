@@ -30,7 +30,7 @@ v2.2.5-beta.1 已上线保守修复的细节：`docs/ime-anchor-stability.md`。
 ### 明确留给后续的计划（beta 未做）
 
 - [ ] 反色扫描置信度：多反色格 / 扫描失败时保持上一锚点，避免误选 spinner。
-- [ ] 重审 200ms re-anchor 默认策略（是否回到 compositionstart 单次锚定）。
+- [x] `auto` 移除周期性 re-anchor；选中 Tab 在 resize 后下一次 render 主动安全刷新一次，后台 Tab 不刷新。OMP resize 不再把组合串连续写到桌面原点；不可信锚点退回 Pinned 左下安全点（真实 TSF 两种 resize 顺序已自动化验证）。
 - [ ] 远端 SSH / 多窗口场景的额外回归矩阵。
 - [x] 组词中途失焦时强制隐藏镜像（textarea `blur` / composition 取消路径 + OS 窗口级 `blur` 立即清理冻结与镜像）— 代码已合，待真人 IME 勾选确认。
 
@@ -46,9 +46,11 @@ v2.2.5-beta.1 已上线保守修复的细节：`docs/ime-anchor-stability.md`。
 - [ ] 点选 IME 候选词时镜像不应被误杀（blur 延后一拍，focus/compositionend 可取消隐藏）。
 - [ ] Esc 取消组词；上屏即隐。
 - [ ] 模式 `auto` / `always` / `off`（`setImeMirrorMode`）。
-- [ ] 若仍复发：控制台 `__tterm.imeDebug({ reanchor: false })`、`__tterm.imeTrace(true)`，记下场景（输出风暴 / resize / 切 tab）与 trace。
+- [ ] 若仍复发：控制台 `__tterm.imeTrace(true)`，记下场景（输出风暴 / resize / 切 tab）与 trace。
 
-自动化基线（不替代上表）：`bun run test:e2e:ime`、相关 Vitest（`imefreeze` / `ime-ownership`）。
+内部状态机基线：相关 Vitest（`imefreeze` / `ime-ownership`），不作为真实输入验收。
+
+真实 Windows API 自动化：`bun run test:e2e:ime` 已在当前中文 TSF profile 上通过——原生 `MoveWindow` resize 后开始 composition，以及 composition 中 resize + 清屏/Home，两种顺序均通过 `SendInput(nihao)` 和主键盘 `1` 让 xterm 收到“你好”。该测试是独立交互桌面场景，不并入默认并发 E2E。
 
 ### 相关提交 / 文档
 

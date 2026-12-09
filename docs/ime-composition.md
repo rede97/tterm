@@ -96,13 +96,8 @@ certain IMEs may break"）。真实 TSF 组合期间文本寄存在 textarea 内
 
 ## 验证方法论（最终裁决链）
 
-- **真实输入法的人工验证是最终裁决**。合成事件（派发 CompositionEvent）
-  与 CDP `Input.imeSetComposition` 都与真实 TSF 路径有差异 —— Plan A 的
-  致命缺陷和 1px textarea 根因都只有真实 IME 能暴露（合成事件不经过 TSF，
-  textarea 尺寸无关紧要）。
-- **e2e spec 守回归**（`bun run test:e2e:ime`）：正常 shell 内联组合 + 提交
-  入 PTY、隐藏光标检测、Proxy 锚点冻结、镜像 DOM 行为。
-- **ConPTY 只在备选屏（alt screen）转发光标可见性** —— 这是构造确定性
-  隐藏光标 fixture（`ESC[?1049h` 包裹）的关键知识，已写入 spec 注释。
+- **真实 Windows 键盘 E2E**：`bun run test:e2e:ime` 动态激活已安装的中文 TSF profile，使用 `SendInput` 和主键盘候选键，验证 resize 前后两种顺序提交“你好”；CompositionEvent 仅保留在内部 Vitest 状态机测试中。
+- **bundled ConPTY 保留光标可见性和 SGR inverse** —— E2E 直接断言
+  DECTCEM 到达 xterm，不再依赖 Win10 inbox ConPTY 的备选屏行为。
 - 开发期诊断：`__tterm.imeTrace(on)`、
-  `__tterm.imeDebug({suppress, reanchor})`。
+  `__tterm.imeDebug({suppress})`。

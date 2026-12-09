@@ -92,6 +92,7 @@ export class TerminalTab {
   private inputMuted = false;
   // IME freeze proxy handle (see util/imefreeze.ts) — disposed on destroy.
   private _imeFreeze?: FreezeHandle;
+  private _imeResizePending = false;
   private _detachTouchScroll?: () => void;
 
   constructor(id: string, type: TabType, label: string, container: HTMLElement) {
@@ -128,7 +129,10 @@ export class TerminalTab {
     // (fit, font-metric re-measure refits, window resize) fires onResize.
     // fitDeferred's explicit invoke alone misses font-race refits, which left
     // size-dependent sessions (Anime TTY) rendering for a stale grid.
-    this.terminal.onResize(() => this.syncBackendSize());
+    this.terminal.onResize(() => {
+      this._imeResizePending = true;
+      this.syncBackendSize();
+    });
 
     this.terminal.onTitleChange((title: string) => {
       if (this._title.onOscTitle(title)) this._syncTitleDom();
@@ -187,6 +191,11 @@ export class TerminalTab {
       const buf = this.terminal.buffer.active;
       this.cursorFilter.sample(buf.cursorX, buf.cursorY);
       this.refreshImeClasses();
+      if (this._imeResizePending) {
+        this._imeResizePending = false;
+        this._imeFreeze?.refresh();
+        this.imeBox.refreshAnchor();
+      }
       this.shareSeq++;
       recordShareSeq(this.terminal, this.shareSeq);
       if (this.shared) {
@@ -220,7 +229,7 @@ export class TerminalTab {
         () => this._imeOrigin(),
         () =>
           IME.behavior() !== "off" &&
-          (IME.pin.isPinned() || IME.box.activeFor(this._imeLooksLikeAgentTui())),
+          (IME.pin.isPinned() || IME.box.activeFor(this._isCursorHidden())),
       );
     }
 
@@ -263,15 +272,13 @@ export class TerminalTab {
     // intermittent "native IME box / mirror vanished" symptom. Ownership
     // decided at compositionstart stands until compositionend.
     if (this.imeBox.isComposing) return;
-    // Win10 ConPTY often never reports DECTCEM; a unique fake caret is the
-    // same "agent TUI" signal as a hidden hardware cursor.
-    const tui = dump.cursorHidden || dump.why !== "fallback";
+    const tui = dump.cursorHidden;
     const active = IME.box.activeFor(tui) && IME.box.debugFlags().suppress;
     this.element.classList.toggle("ime-mirror-on", active);
   }
 
   private _imeOrigin(): { x: number; y: number; cellH: number } {
-    if (IME.pin.isPinned()) {
+    const pinned = () => {
       const dims = cellDimensions(this.terminal);
       const origin = IME.pin.origin(
         this.element.clientWidth,
@@ -281,18 +288,17 @@ export class TerminalTab {
       );
       if (origin) return origin;
       return { x: IME.pin.pad, y: IME.pin.pad, cellH: 16 };
-    }
-    return IME.anchor.pixelPos(
+    };
+    if (IME.pin.isPinned()) return pinned();
+    const hidden = this._isCursorHidden();
+    const anchor = IME.anchor.describe(
       this.terminal,
       this.cursorFilter,
-      this._isCursorHidden(),
+      hidden,
       IME.policy.current(),
     );
-  }
-
-  private _imeLooksLikeAgentTui(): boolean {
-    const dump = this.imeDump();
-    return dump.cursorHidden || dump.why !== "fallback";
+    if ((hidden && anchor.why === "fallback") || !cellDimensions(this.terminal)) return pinned();
+    return IME.anchor.pixelPos(this.terminal, this.cursorFilter, hidden, IME.policy.current());
   }
 
   // Attach (or re-attach) the session WebSocket. Disposes any previous addon.

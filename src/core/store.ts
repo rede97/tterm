@@ -65,9 +65,9 @@ export interface ConfigState {
   // User keybinding overrides: command id → combo ("ctrl+shift+p"), "" = unbound.
   // Merged over the defaults in core/keymap.ts; ids not in the registry are ignored.
   keybindings: Record<string, string>;
-  // How TTerm drives the OS IME. "auto" finds the drawn caret in agent TUIs
-  // (Win10 ConPTY adapter is separate, conpty-ime.json), "pinned" fixes the
-  // mirror + IME at the window's bottom-left, "off" follows xterm untouched.
+  // How TTerm drives the OS IME. "auto" finds the drawn caret in agent TUIs,
+  // "pinned" fixes the mirror + IME at the window's bottom-left, and "off"
+  // follows xterm untouched.
   imeBehavior: ImeBehavior;
   // Runtime flag
   loaded: boolean;

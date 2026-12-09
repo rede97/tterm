@@ -12,7 +12,6 @@ import "@fontsource/ibm-plex-mono";
 import "@fontsource/roboto-mono";
 import "@fontsource/ubuntu-mono";
 import "@fontsource-variable/martian-mono";
-import { refreshConptyImeCaps } from "./config/conpty-ime";
 import { loadCustomThemes } from "./config/custom-themes";
 import { loadSerialProfiles } from "./config/serial-profiles";
 import { loadSshConfig } from "./config/ssh-config";
@@ -175,12 +174,8 @@ if (import.meta.env.DEV) {
     window.__tterm.getImeMirrorMode = m.getImeMirrorMode;
     // M2 diagnostics: composition lifecycle tracer + bisection flags
     window.__tterm.imeTrace = (on: boolean) => m.setImeTrace(on);
-    window.__tterm.imeDebug = (f: { suppress?: boolean; reanchor?: boolean }) => {
+    window.__tterm.imeDebug = (f: { suppress?: boolean }) => {
       m.setImeDebugFlags(f);
-      for (const t of tabManager.tabs.values()) t.refreshImeClasses();
-    };
-    window.__tterm.imeSetPolicy = (policy) => {
-      m.setImeAnchorPolicyOverride(policy);
       for (const t of tabManager.tabs.values()) t.refreshImeClasses();
     };
   });
@@ -308,14 +303,6 @@ configStore
     const p = tabManager.defaultLocalProfile();
     if (p) await tabManager.createLocalTab(p.command, p.name);
     else await tabManager.createLocalTab();
-
-    // Win10 ConPTY adapter: separate conpty-ime.json, re-probed on version change.
-    getVersion()
-      .then(async (v) => {
-        await refreshConptyImeCaps(v);
-        for (const t of tabManager.tabs.values()) t.refreshImeClasses();
-      })
-      .catch(logCatch("ime.conptyProbe"));
   })
   .catch((e) => {
     // load() never rejects — this is a downstream failure (WT data, themes,

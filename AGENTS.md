@@ -11,7 +11,7 @@ Current branch: `feat/ui-redesign-migration` — full chrome redesign (design to
 **Transport split (red line).** Terminal byte streams NEVER cross Tauri IPC. All sessions multiplex one loopback WS hub (`src-tauri/src/relay.rs`, started in `lib.rs` setup before any spawn): `ws://127.0.0.1:<port>/pty/<id>?token=<64-hex per-process token>` (constant-time compare). IPC `invoke()` is control-only (spawn/resize/kill/config). The same port serves plain HTTP for AI sharing (`share.rs` peeks the connection).
 
 **Sessions** (all become Read/Write pairs in the relay, so dead-mode reconnect, re-attach, and sharing work uniformly):
-- Local PTY — `pty.rs` (ConPTY; exit watchdog drops master, ConPTY gives no EOF)
+- Local PTY — `pty.rs` (bundled Microsoft ConPTY/OpenConsole, fetched and hash-checked by `scripts/fetch-conpty.ps1`; exit watchdog drops master, ConPTY gives no EOF)
 - SSH — spawned binary (`pty_spawn_ssh`) or embedded russh (`sshclient/`: session/auth/prompter/forward/keys/install)
 - Serial — `serial.rs` (+ `serial_win.rs` DCB patch to match PuTTY modem lines)
 - Demo TTY — `demo.rs` (debug only)
@@ -20,7 +20,7 @@ Current branch: `feat/ui-redesign-migration` — full chrome redesign (design to
 
 **Frontend boot** (`src/main.ts`): `configStore.load()` → WT/themes/serial profiles → first tab. `src/wiring.ts` is the composition root — feature modules declare `setXxxHandlers` and NEVER import TabManager (acyclicity invariant). Static ids live in `index.html` + `src/core/dom-ids.ts` (rename both together).
 
-**Config** (`src/core/store.ts`): declarative SCHEMA, `set()` validates + 300ms debounced atomic write (tmp+rename; `config.rs` whitelists `[config, themes, serial-profiles, keybindings, ssh-history, conpty-ime]`); `RUNTIME_KEYS` never persisted; keybindings in own `keybindings.json`; Temporary Connect MRU in `ssh-history.json` (never `~/.ssh/config`, never passwords). Rust does raw I/O only — parsing/validation/migration is always frontend. Debug builds use `<config>/dev/`.
+**Config** (`src/core/store.ts`): declarative SCHEMA, `set()` validates + 300ms debounced atomic write (tmp+rename; `config.rs` whitelists `[config, themes, serial-profiles, keybindings, ssh-history]`); `RUNTIME_KEYS` never persisted; keybindings in own `keybindings.json`; Temporary Connect MRU in `ssh-history.json` (never `~/.ssh/config`, never passwords). Rust does raw I/O only — parsing/validation/migration is always frontend. Debug builds use `<config>/dev/`.
 
 **Settings** (`src/settings/`): pseudo-tab (not in `tabs` Map; suspend keeps DOM). Apply = all panels' `collectXxxSettings` → one `configStore.set`; SSH edits write `~/.ssh/config` in the same click. Revert = `configStore.load()` + refresh. Dirty via delegated `input/change` + bubbling `tterm-settings-changed` / `tterm-ssh-dirty` events.
 
@@ -47,7 +47,7 @@ Current branch: `feat/ui-redesign-migration` — full chrome redesign (design to
 | Lint (biome+grit) | `bun run lint` / autofix `bun run lint:fix` |
 | Unit tests | `bun run test` (vitest, happy-dom) |
 | Rust tests | `bun run test:rust` |
-| E2E (debug exe) | `bun run test:e2e`; per-spec `--spec e2e/specs/ime.e2e.js` |
+| E2E (debug exe) | `bun run test:e2e`; per-spec `--spec e2e/specs/ime-real.manual.js` |
 | E2E (release) | `bun run test:e2e:release` (prereq dance documented in `e2e/wdio.release.conf.js`) |
 
 Constraints: vite pinned `127.0.0.1:1420` strictPort (HMR 1421; never `localhost` — IPv6 `::1` breaks WebView2). ES2022 build target — do NOT lower (esbuild logical-assignment mis-lowering froze SSH tabs once). E2E needs `src-tauri/target/debug/tterm.exe` (`cargo build` first) and port 1420 free. CI (`.github/workflows/ci.yml`): lint → build → vitest → cargo fmt --check → cargo test; e2e NOT in CI. Release: `v*` tag is version source of truth (workflow rewrites tauri.conf.json/package.json/Cargo.toml).

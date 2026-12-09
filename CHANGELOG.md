@@ -1,6 +1,23 @@
-## Unreleased
+## v3.0.6
 
 Changes
+
+- **Bundled ConPTY/OpenConsole** — Windows builds download a pinned,
+  hash-verified Microsoft ConPTY package instead of depending on the inbox
+  Console Host version. The Win10 DECTCEM probe, `conpty-ime.json`,
+  visible-cursor caret scan and explicit-color caret heuristic are removed;
+  generic output batching, exit watchdog and reconnect scroll preservation
+  remain in place.
+- **IME survives OMP resize redraws** — Auto-detect no longer periodically
+  re-anchors a transient cursor-home frame to the desktop origin. The active
+  tab refreshes once after a resized render; missing or untrusted geometry
+  falls back to the Pinned window-corner anchor. Pinned mode still follows
+  the window corner.
+  A separate real Windows E2E activates the installed Chinese TSF profile,
+  sends physical key codes and commits `你好` with native window resizes both
+  before and during composition.
+- **ARM64 Windows installer** — release builds now include a separate
+  `aarch64-pc-windows-msvc` NSIS package with matching ARM64 ConPTY binaries.
 
 ## v3.0.5
 

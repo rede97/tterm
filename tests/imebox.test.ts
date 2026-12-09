@@ -25,7 +25,7 @@ describe("ImeBox", () => {
     document.body.innerHTML = "";
     vi.useFakeTimers();
     // deterministic defaults regardless of the module-level debug default
-    setImeDebugFlags({ suppress: true, reanchor: true });
+    setImeDebugFlags({ suppress: true });
   });
 
   afterEach(() => {

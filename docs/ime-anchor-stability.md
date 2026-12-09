@@ -36,11 +36,11 @@ Windows TSF/IMM32 双栈与 IME 厂商差异是触发面的放大器；**输入�
 明确不做（留给后续版本）——清单与勾选用例见 `docs/backlog.md`：
 
 - 反色扫描置信度（多反色格/扫描失败的锚点保持）；
-- re-anchor 的默认开关策略重审（是否回归"单次锚定"）；
+- `auto` 取消周期 re-anchor；选中 Tab 仅在 resize 后的下一次 render 主动刷新一次，不可信几何使用 Pinned 安全点。
 - 远端/多窗口场景的额外回归矩阵。
 
 ## 4. 验证
 
 - 单元测试：0 尺寸/缺度量的瞬态拍断言 textarea 不被写 `(0,0)`；composition 期间 `ime-mirror-on` 不翻转；
-- 既有基线：`bun run test`、`bun run lint`、`bun run build`、`cargo test`、`e2e/specs/ime.e2e.js` 全绿；
+- 当前基线：相关 Vitest、`bun run test:e2e:ime`（真实 Windows 中文输入，含两种 resize 顺序）。
 - **真人 IME 专项测试**（关闭 backlog 项之前必做）：见 `docs/backlog.md` 勾选清单。自动化不能代替 TSF。

@@ -8,15 +8,16 @@
 // only does property writes, which are identical on plain objects).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { cellDimensionsMock, anchorCellMock } = vi.hoisted(() => ({
+const { cellDimensionsMock, anchorCellMock, anchorWhyMock } = vi.hoisted(() => ({
   cellDimensionsMock: vi.fn(),
   anchorCellMock: vi.fn(),
+  anchorWhyMock: vi.fn(),
 }));
 
 vi.mock("../src/util/xterm-internals", () => ({
   cellDimensions: cellDimensionsMock,
   terminalTextarea: () => fakeTa.el,
-  cursorIsHidden: () => false,
+  cursorIsHidden: () => true,
 }));
 
 import { configStore } from "../src/core/store";
@@ -53,10 +54,23 @@ beforeEach(() => {
   for (const k of Object.keys(fakeTa.style)) delete fakeTa.style[k];
   document.body.appendChild(fakeTa.el);
   cellDimensionsMock.mockReturnValue({ width: 8, height: 16 });
-  // The freeze reaches the anchor through the IME group, so one spy replaces
-  // the old module mock.
-  vi.spyOn(IME.anchor, "cell").mockImplementation(anchorCellMock);
+  // The freeze consumes both the anchor and its confidence, so fallback
+  // cases can be tested without a real xterm buffer.
+  vi.spyOn(IME.anchor, "describe").mockImplementation(() => {
+    const anchor = anchorCellMock();
+    return {
+      cursorHidden: true,
+      hardware: anchor,
+      fallback: anchor,
+      fakeCells: [],
+      shortRuns: [],
+      anchor,
+      why: anchorWhyMock(),
+      policy: { scanEnabled: true },
+    };
+  });
   anchorCellMock.mockReturnValue({ x: 10, y: 5 });
+  anchorWhyMock.mockReturnValue("unique-short-run");
   configStore.set({ imeBehavior: "auto" });
 });
 
@@ -83,6 +97,54 @@ describe("imefreeze geometry guards", () => {
     fakeTa.el.style.top = "999px";
     expect(fakeTa.style.left).toBe("80px"); // 10 cells * 8px
     expect(fakeTa.style.top).toBe("80px"); // 5 rows * 16px
+    handle.dispose();
+  });
+
+  it("uses the pinned safe point when a hidden TUI has no trustworthy caret", () => {
+    const element = sizedElement(800, 600);
+    anchorWhyMock.mockReturnValue("fallback");
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.left = "999px";
+    fakeTa.el.style.top = "999px";
+    expect(fakeTa.style.left).toBe("8px");
+    expect(fakeTa.style.top).toBe("576px");
+    handle.dispose();
+  });
+
+  it("refreshes once to the safe point when resize invalidates the caret", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.left = "999px";
+    expect(fakeTa.style.left).toBe("80px");
+
+    anchorWhyMock.mockReturnValue("fallback");
+    handle.refresh();
+    fakeTa.el.style.left = "999px";
+    fakeTa.el.style.top = "999px";
+    expect(fakeTa.style.left).toBe("8px");
+    expect(fakeTa.style.top).toBe("576px");
+    handle.dispose();
+  });
+
+  it("keeps the auto anchor through a resize redraw that temporarily homes the cursor", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.left = "999px";
+    fakeTa.el.style.top = "999px";
+    expect(fakeTa.style.left).toBe("80px");
+    expect(fakeTa.style.top).toBe("80px");
+
+    Object.defineProperty(element, "clientWidth", { value: 640 });
+    Object.defineProperty(element, "clientHeight", { value: 400 });
+    anchorCellMock.mockReturnValue({ x: 0, y: 0 });
+    vi.advanceTimersByTime(500);
+    fakeTa.el.style.left = "999px";
+    fakeTa.el.style.top = "999px";
+    expect(fakeTa.style.left).toBe("80px");
+    expect(fakeTa.style.top).toBe("80px");
     handle.dispose();
   });
 

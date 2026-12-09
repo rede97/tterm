@@ -70,15 +70,17 @@ describe("TerminalTab.destroy cleanup chain", () => {
     expect(document.body.contains(tab.tabElement)).toBe(false);
   });
 
-  it("stops the IME re-anchor interval when destroyed mid-composition", () => {
+  it("stops the pinned IME re-anchor interval when destroyed mid-composition", () => {
     const { tab } = makeTab();
-    setImeDebugFlags({ suppress: true, reanchor: true });
+    configStore.set({ imeBehavior: "pinned" });
+    setImeDebugFlags({ suppress: true });
     const ta = tab.element.querySelector("textarea")!;
     ta.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
 
     const clearSpy = vi.spyOn(window, "clearInterval");
     tab.destroy();
-    setImeDebugFlags({ suppress: false, reanchor: false });
+    setImeDebugFlags({ suppress: false });
+    configStore.set({ imeBehavior: "auto" });
     expect(clearSpy).toHaveBeenCalled();
     clearSpy.mockRestore();
   });

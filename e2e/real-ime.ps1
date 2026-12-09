@@ -1,0 +1,216 @@
+param(
+    [Parameter(Mandatory = $true)][ValidateSet("Type", "Commit", "Resize", "Cancel", "State")][string]$Action,
+    [string]$Application = (Join-Path $PSScriptRoot "../src-tauri/target/debug/tterm.exe"),
+    [string]$Text = "nihao",
+    [string]$OriginalHKL = "",
+    [switch]$ToggleBack,
+    [switch]$Shift
+)
+
+$ErrorActionPreference = "Stop"
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+public static class RealIME {
+    const uint INPUT_KEYBOARD = 1;
+    const uint KEYEVENTF_KEYUP = 2;
+    const uint WM_INPUTLANGCHANGEREQUEST = 0x50;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KEYBDINPUT {
+        public ushort wVk, wScan;
+        public uint dwFlags, time;
+        public UIntPtr dwExtraInfo;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct MOUSEINPUT {
+        public int dx, dy;
+        public uint mouseData, dwFlags, time;
+        public UIntPtr dwExtraInfo;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct HARDWAREINPUT {
+        public uint uMsg;
+        public ushort wParamL, wParamH;
+    }
+    [StructLayout(LayoutKind.Explicit)]
+    struct UNION {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+        [FieldOffset(0)] public HARDWAREINPUT hi;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct INPUT {
+        public uint type;
+        public UNION data;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct COMPOSITIONFORM {
+        public uint style;
+        public POINT point;
+        public RECT area;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CANDIDATEFORM {
+        public uint index, style;
+        public POINT point;
+        public RECT area;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct GUITHREADINFO {
+        public uint cbSize, flags;
+        public IntPtr active, focus, capture, menuOwner, moveSize, caret;
+        public RECT caretRect;
+    }
+
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint threadId);
+    [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern bool MoveWindow(IntPtr hwnd, int x, int y, int width, int height, bool repaint);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref POINT point);
+    delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr param);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr param);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+    [DllImport("user32.dll")] static extern int GetClassName(IntPtr hwnd, StringBuilder text, int max);
+    [DllImport("imm32.dll")] static extern IntPtr ImmGetContext(IntPtr hwnd);
+    [DllImport("imm32.dll")] static extern bool ImmReleaseContext(IntPtr hwnd, IntPtr himc);
+    [DllImport("imm32.dll")] static extern bool ImmGetOpenStatus(IntPtr himc);
+    [DllImport("imm32.dll")] static extern bool ImmSetOpenStatus(IntPtr himc, bool open);
+    [DllImport("imm32.dll")] static extern bool ImmGetCompositionWindow(IntPtr himc, ref COMPOSITIONFORM form);
+    [DllImport("imm32.dll")] static extern bool ImmGetCandidateWindow(IntPtr himc, uint index, ref CANDIDATEFORM form);
+
+    [ComImport, Guid("71c6e74c-0f28-11d8-a82a-00065b84435c"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ITfInputProcessorProfileMgr {
+        [PreserveSig]
+        int ActivateProfile(uint profileType, ushort langId, ref Guid clsid, ref Guid profile, IntPtr hkl, uint flags);
+    }
+    [ComImport, Guid("33C53A50-F456-4884-B049-85FD643ECFED")]
+    class InputProcessorProfiles { }
+
+    static void Send(ushort vk, bool up) {
+        var input = new INPUT { type = INPUT_KEYBOARD };
+        input.data.ki.wVk = vk;
+        input.data.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+        var inputs = new[] { input };
+        if (SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT))) != 1)
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+    }
+    static void Tap(ushort vk) { Send(vk, false); Send(vk, true); }
+    static uint ThreadOf(IntPtr hwnd) { uint pid; return GetWindowThreadProcessId(hwnd, out pid); }
+    static IntPtr FocusOf(IntPtr hwnd) {
+        var info = new GUITHREADINFO { cbSize = (uint)Marshal.SizeOf(typeof(GUITHREADINFO)) };
+        return GetGUIThreadInfo(ThreadOf(hwnd), ref info) && info.focus != IntPtr.Zero ? info.focus : hwnd;
+    }
+    static long LanguageOf(IntPtr hwnd) { return GetKeyboardLayout(ThreadOf(hwnd)).ToInt64(); }
+
+    public static string Prepare(IntPtr hwnd, string text, string clsidText, string profileText, bool shift) {
+        ShowWindow(hwnd, 9);
+        if (!SetForegroundWindow(hwnd)) throw new Exception("SetForegroundWindow failed");
+        Thread.Sleep(150);
+        long original = LanguageOf(hwnd);
+        var clsid = new Guid(clsidText);
+        var profile = new Guid(profileText);
+        var manager = (ITfInputProcessorProfileMgr)new InputProcessorProfiles();
+        int hr = manager.ActivateProfile(1, 0x0804, ref clsid, ref profile, IntPtr.Zero, 4);
+        if (hr < 0) throw new Exception("ActivateProfile failed: 0x" + hr.ToString("X8"));
+        Thread.Sleep(400);
+        var focus = FocusOf(hwnd);
+        var himc = ImmGetContext(focus);
+        bool? open = null;
+        if (himc != IntPtr.Zero) {
+            open = ImmGetOpenStatus(himc);
+            ImmReleaseContext(focus, himc);
+        }
+        if (shift) { Tap(0x10); Thread.Sleep(200); }
+        foreach (char c in text.ToUpperInvariant()) {
+            if (c < 'A' || c > 'Z') throw new ArgumentException("Only A-Z is supported");
+            Tap(c);
+            Thread.Sleep(45);
+        }
+        return "{\"originalHKL\":\"" + original.ToString() + "\",\"languageHKL\":\"" + LanguageOf(hwnd).ToString() + "\",\"imeOpen\":" + (open.HasValue ? (open.Value ? "true" : "false") : "null") + ",\"toggled\":" + (shift ? "true" : "false") + ",\"activationHR\":" + hr + "}";
+    }
+
+    public static void ResizeWindow(IntPtr hwnd) {
+        RECT rect;
+        if (!GetWindowRect(hwnd, out rect)) throw new Exception("GetWindowRect failed");
+        int width = Math.Max(820, rect.right - rect.left - 41);
+        int height = Math.Max(620, rect.bottom - rect.top - 37);
+        if (!MoveWindow(hwnd, rect.left, rect.top, width, height, true))
+            throw new Exception("MoveWindow failed");
+    }
+
+    public static void Commit() { Tap(0x31); }
+
+    public static void Cancel(IntPtr hwnd, string original, bool toggleBack) {
+        Tap(0x1B);
+        Thread.Sleep(100);
+        if (toggleBack) Tap(0x10);
+        long value;
+        if (long.TryParse(original, out value) && value != 0 && (value & 0xffff) != 0x0804)
+            PostMessage(hwnd, WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, new IntPtr(value));
+    }
+
+    public static string State(IntPtr hwnd) {
+        RECT window;
+        GetWindowRect(hwnd, out window);
+        var focus = FocusOf(hwnd);
+        var himc = ImmGetContext(focus);
+        bool open = false, hasComposition = false, hasCandidate = false;
+        var composition = new COMPOSITIONFORM();
+        var candidate = new CANDIDATEFORM();
+        if (himc != IntPtr.Zero) {
+            open = ImmGetOpenStatus(himc);
+            hasComposition = ImmGetCompositionWindow(himc, ref composition);
+            hasCandidate = ImmGetCandidateWindow(himc, 0, ref candidate);
+            if (hasComposition) ClientToScreen(focus, ref composition.point);
+            if (hasCandidate) ClientToScreen(focus, ref candidate.point);
+            ImmReleaseContext(focus, himc);
+        }
+        var windows = new List<string>();
+        EnumWindows((w, p) => {
+            if (!IsWindowVisible(w)) return true;
+            var title = new StringBuilder(512); GetWindowText(w, title, title.Capacity);
+            var cls = new StringBuilder(256); GetClassName(w, cls, cls.Capacity);
+            string text = title.ToString(), kind = cls.ToString();
+            if ((text + kind).IndexOf("IME", StringComparison.OrdinalIgnoreCase) >= 0 || kind.IndexOf("Xaml", StringComparison.OrdinalIgnoreCase) >= 0) {
+                RECT r; GetWindowRect(w, out r);
+                windows.Add("\"" + kind.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\":[" + r.left + "," + r.top + "," + r.right + "," + r.bottom + "]");
+            }
+            return true;
+        }, IntPtr.Zero);
+        return "{\"window\":[" + window.left + "," + window.top + "," + window.right + "," + window.bottom + "],\"imeOpen\":" + (open ? "true" : "false") + ",\"composition\":{\"available\":" + (hasComposition ? "true" : "false") + ",\"style\":" + composition.style + ",\"point\":[" + composition.point.x + "," + composition.point.y + "]},\"candidate\":{\"available\":" + (hasCandidate ? "true" : "false") + ",\"style\":" + candidate.style + ",\"point\":[" + candidate.point.x + "," + candidate.point.y + "]},\"windows\":{" + string.Join(",", windows.ToArray()) + "}}";
+    }
+}
+'@ -ReferencedAssemblies System.ComponentModel
+
+$exe = [System.IO.Path]::GetFullPath($Application)
+$process = Get-Process tterm -ErrorAction Stop | Where-Object { $_.Path -eq $exe -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if (-not $process) { throw "No visible TTerm window for $exe" }
+$hwnd = $process.MainWindowHandle
+$language = Get-WinUserLanguageList | Where-Object { $_.InputMethodTips[0] -like "0804:*" } | Select-Object -First 1
+$tip = $language.InputMethodTips[0]
+$profileMatch = [regex]::Match($tip, '^0804:\{([^}]+)\}\{([^}]+)\}$')
+if ($Action -eq "Type" -and -not $profileMatch.Success) {
+    throw "No TSF Chinese input processor profile is installed"
+}
+switch ($Action) {
+    "Type" { [RealIME]::Prepare($hwnd, $Text, $profileMatch.Groups[1].Value, $profileMatch.Groups[2].Value, $Shift.IsPresent) }
+    "Commit" { [RealIME]::Commit() }
+    "Resize" { [RealIME]::ResizeWindow($hwnd) }
+    "Cancel" { [RealIME]::Cancel($hwnd, $OriginalHKL, $ToggleBack.IsPresent) }
+    "State" { [RealIME]::State($hwnd) }
+}
