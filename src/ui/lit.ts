@@ -84,6 +84,32 @@ export function toggle(
 }
 
 /** Action button — same footprint as selects (`.tt-btn-solid`). */
+/** Stepped slider (default 1–3) with tick labels under the track. */
+export function slider(
+  current: number,
+  onChange: (value: number) => void,
+  opts?: { id?: string; label?: string; min?: number; max?: number; ticks?: readonly string[] },
+): TemplateResult {
+  const min = opts?.min ?? 1;
+  const max = opts?.max ?? 3;
+  return html`<div class="tt-slider">
+    <input
+      type="range"
+      class="tt-slider-input"
+      id=${ifDefined(opts?.id)}
+      aria-label=${ifDefined(opts?.label)}
+      min=${min}
+      max=${max}
+      step="1"
+      .value=${String(current)}
+      @input=${(e: Event) => onChange(Number((e.target as HTMLInputElement).value))}
+    />
+    <div class="tt-slider-ticks">
+      ${(opts?.ticks ?? []).map((t) => html`<span>${t}</span>`)}
+    </div>
+  </div>`;
+}
+
 export function linkBtn(
   label: string,
   onClick: (e: MouseEvent) => void,

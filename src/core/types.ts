@@ -17,6 +17,9 @@ export interface SshHost {
   [key: string]: string;
 }
 
+/** Modern UI Frosted Glass step (1–3). 2 is the default look. */
+export type GlassLevel = 1 | 2 | 3;
+
 /** How TTerm drives the OS IME (Settings → General → IME behavior).
  *  "auto"   — find the drawn caret in agent TUIs and park the IME there
  *  "pinned" — fix the composition mirror + IME at the window's bottom-left

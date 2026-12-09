@@ -98,6 +98,9 @@ tabManager.setSettingsFactory(async () => {
 function applyChromeSkin(): void {
   document.body.dataset.skin = configStore.get("chromeSkin");
   document.body.classList.toggle("tt-glass", configStore.get("overlayGlass"));
+  // Stepped glass levels (1–3) select the token values in tokens.css.
+  document.body.dataset.glassOpacity = String(configStore.get("glassOpacity"));
+  document.body.dataset.glassBlur = String(configStore.get("glassBlur"));
 }
 
 // Skin defaults to Cursor Mono before config resolves; load() re-applies.
@@ -111,7 +114,12 @@ settingsBtn.addEventListener("click", () => {
 
 // Subscribe to config changes — update all open terminals when relevant keys change
 configStore.subscribe((keys) => {
-  if (keys.includes("chromeSkin") || keys.includes("overlayGlass")) {
+  if (
+    keys.includes("chromeSkin") ||
+    keys.includes("overlayGlass") ||
+    keys.includes("glassOpacity") ||
+    keys.includes("glassBlur")
+  ) {
     applyChromeSkin();
   }
   if (keys.includes("imeBehavior")) {

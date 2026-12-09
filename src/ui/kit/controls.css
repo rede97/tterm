@@ -429,6 +429,29 @@ body.tt-glass .tt-option[aria-selected="true"]:hover {
 
 /* ===== Stepper ===== */
 /* Full control-column width so − / value / + lines up with .tt-btn / selects. */
+/* Stepped slider (Modern UI Frosted Glass levels): native range input with
+   tick labels, themed through accent-color. */
+.tt-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.tt-slider-input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--tt-accent);
+  cursor: pointer;
+}
+
+.tt-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--tt-fs-micro);
+  color: var(--tt-muted);
+}
+
 .stepper {
   display: flex;
   gap: 4px;

@@ -68,6 +68,29 @@ describe("settings — appearance chrome", () => {
     expect(glassSwitch(root).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("glass levels are stepped sliders that write the config immediately", () => {
+    const root = openAppearance();
+    const opacity = root.querySelector<HTMLInputElement>("#set-glass-opacity")!;
+    const blur = root.querySelector<HTMLInputElement>("#set-glass-blur")!;
+    expect(opacity.value).toBe("2");
+    expect(blur.value).toBe("2");
+    expect(opacity.min).toBe("1");
+    expect(opacity.max).toBe("3");
+    expect(opacity.step).toBe("1");
+    expect(root.textContent).toContain("Subtle");
+    expect(root.textContent).toContain("Solid");
+    expect(root.textContent).toContain("Light");
+    expect(root.textContent).toContain("Heavy");
+
+    opacity.value = "3";
+    opacity.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(configStore.get("glassOpacity")).toBe(3);
+
+    blur.value = "1";
+    blur.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(configStore.get("glassBlur")).toBe(1);
+  });
+
   it("Modern UI Frosted Glass copy covers palette and the IME mirror", () => {
     const root = openAppearance();
     const row = [...root.querySelectorAll(".row")].find((el) =>

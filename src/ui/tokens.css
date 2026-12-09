@@ -206,31 +206,48 @@ body[data-skin="vscode"] {
    and the quick panel. Translucency only; skin colors still apply. Window
    stays opaque. */
 body.tt-glass {
-  --tt-glass-filter: saturate(180%) blur(28px);
-  --tt-glass-border: rgba(255, 255, 255, 0.22);
+  /* Stepped levels come from the config through body[data-glass-*]
+     (applyChromeSkin); the defaults keep the pre-slider look for drafts. */
+  --tt-glass-blur: 28px;
+  --tt-glass-a: 1;
+  --tt-glass-filter: saturate(180%) blur(var(--tt-glass-blur));
+  --tt-glass-border: rgb(255 255 255 / calc(0.22 * var(--tt-glass-a)));
   --tt-glass-shine: 0 0 0 0.5px rgba(255, 255, 255, 0.08) inset;
-  --tt-glass-ctrl: rgba(0, 0, 0, 0.28);
-  --tt-glass-chip: rgba(255, 255, 255, 0.06);
+  --tt-glass-ctrl: rgb(0 0 0 / calc(0.28 * var(--tt-glass-a)));
+  --tt-glass-chip: rgb(255 255 255 / calc(0.06 * var(--tt-glass-a)));
   --tt-glass-fallback: #1c1c1e;
+}
+
+body.tt-glass[data-glass-blur="1"] {
+  --tt-glass-blur: 12px;
+}
+body.tt-glass[data-glass-blur="3"] {
+  --tt-glass-blur: 44px;
+}
+body.tt-glass[data-glass-opacity="1"] {
+  --tt-glass-a: 0.6;
+}
+body.tt-glass[data-glass-opacity="3"] {
+  --tt-glass-a: 1.35;
 }
 
 body.tt-glass,
 body.tt-glass[data-skin="cursor"] {
-  --tt-glass-bg: rgba(28, 28, 30, 0.62);
-  --tt-glass-well: rgba(44, 44, 46, 0.45);
-  --tt-glass-inset: rgba(0, 0, 0, 0.35);
-  --tt-glass-hover: rgba(255, 255, 255, 0.07);
-  --tt-glass-line: rgba(255, 255, 255, 0.1);
-  --tt-glass-line-strong: rgba(255, 255, 255, 0.18);
+  --tt-glass-bg: rgb(28 28 30 / calc(0.62 * var(--tt-glass-a)));
+  --tt-glass-well: rgb(44 44 46 / calc(0.45 * var(--tt-glass-a)));
+  --tt-glass-inset: rgb(0 0 0 / calc(0.35 * var(--tt-glass-a)));
+  --tt-glass-hover: rgb(255 255 255 / calc(0.07 * var(--tt-glass-a)));
+  --tt-glass-line: rgb(255 255 255 / calc(0.1 * var(--tt-glass-a)));
+  --tt-glass-line-strong: rgb(255 255 255 / calc(0.18 * var(--tt-glass-a)));
 }
 
 body.tt-glass[data-skin="vscode"] {
-  --tt-glass-bg: rgba(37, 37, 38, 0.72);
-  --tt-glass-well: rgba(45, 45, 48, 0.55);
-  --tt-glass-inset: rgba(30, 30, 30, 0.55);
-  --tt-glass-hover: rgba(255, 255, 255, 0.06);
-  --tt-glass-line: rgba(62, 62, 66, 0.85);
-  --tt-glass-line-strong: rgba(62, 62, 66, 0.95);
+  --tt-glass-bg: rgb(37 37 38 / calc(0.72 * var(--tt-glass-a)));
+  --tt-glass-well: rgb(45 45 48 / calc(0.55 * var(--tt-glass-a)));
+  --tt-glass-inset: rgb(30 30 30 / calc(0.55 * var(--tt-glass-a)));
+  --tt-glass-hover: rgb(255 255 255 / calc(0.06 * var(--tt-glass-a)));
+  --tt-glass-line: rgb(62 62 66 / calc(0.85 * var(--tt-glass-a)));
+  --tt-glass-line-strong: rgb(62 62 66 / calc(0.95 * var(--tt-glass-a)));
 }
 
 /* QP layout sizes stay --tt-qp-width; glass surfaces alias the unified tokens. */

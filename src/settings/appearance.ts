@@ -12,6 +12,7 @@
 import { Copy, createElement } from "lucide";
 import { dedupeThemeName } from "../config/custom-themes";
 import { type ConfigState, configStore } from "../core/store";
+import type { GlassLevel } from "../core/types";
 import { createSettingsPanel } from "../ui/dom";
 import {
   html,
@@ -21,6 +22,7 @@ import {
   render,
   repeat,
   section,
+  slider,
   type TemplateResult,
   toggle,
 } from "../ui/lit";
@@ -156,6 +158,32 @@ function appearanceTemplate(panel: HTMLElement): TemplateResult {
           toggle(configStore.get("overlayGlass"), (on) => {
             configStore.set({ overlayGlass: on });
           }),
+        )}
+        ${itemRow(
+          "Glass opacity",
+          "How much of the terminal shows through the frosted surfaces.",
+          slider(
+            configStore.get("glassOpacity"),
+            (v) => configStore.set({ glassOpacity: v as GlassLevel }),
+            {
+              id: "set-glass-opacity",
+              label: "Glass opacity",
+              ticks: ["Subtle", "Standard", "Solid"],
+            },
+          ),
+        )}
+        ${itemRow(
+          "Glass blur",
+          "Backdrop blur radius. Heavier blur costs more GPU on large panels.",
+          slider(
+            configStore.get("glassBlur"),
+            (v) => configStore.set({ glassBlur: v as GlassLevel }),
+            {
+              id: "set-glass-blur",
+              label: "Glass blur",
+              ticks: ["Light", "Standard", "Heavy"],
+            },
+          ),
         )}
       `,
     )}

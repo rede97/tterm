@@ -9,6 +9,7 @@ import { buildFontFamily, defaultFontStack } from "../util/fontconfig";
 import { DEFAULT_THEME_NAME } from "../util/themes";
 import { logError, swallow } from "./errorlog";
 import type {
+  GlassLevel,
   ImeBehavior,
   LocalProfile,
   SerialPort,
@@ -39,6 +40,9 @@ export interface ConfigState {
   // Frosted translucency for floating chrome (menus, dropdowns, palette,
   // IME composition mirror, quick panel). Window itself stays opaque.
   overlayGlass: boolean;
+  // Modern UI Frosted Glass steps (1–3): surface opacity and backdrop blur.
+  glassOpacity: GlassLevel;
+  glassBlur: GlassLevel;
   renderer: string;
   terminalBell: boolean;
   pasteWarning: boolean;
@@ -83,6 +87,7 @@ const isNumber =
   (v: unknown): v is number =>
     typeof v === "number" && v >= min && v <= max;
 const isArray = <T = unknown>(v: unknown): v is T[] => Array.isArray(v);
+const isGlassLevel = (v: unknown): v is GlassLevel => v === 1 || v === 2 || v === 3;
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" &&
   v !== null &&
@@ -117,6 +122,8 @@ const SCHEMA = {
     validate: (v: unknown): v is string => v === "cursor" || v === "vscode",
   },
   overlayGlass: { default: false, validate: isBoolean },
+  glassOpacity: { default: 2 as GlassLevel, validate: isGlassLevel },
+  glassBlur: { default: 2 as GlassLevel, validate: isGlassLevel },
   renderer: { default: "webgl", validate: isString },
   terminalBell: { default: false, validate: isBoolean },
   pasteWarning: { default: true, validate: isBoolean },
