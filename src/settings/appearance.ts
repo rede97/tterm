@@ -151,7 +151,7 @@ function appearanceTemplate(panel: HTMLElement): TemplateResult {
           ${skinCard("vscode", "VS Code Dark", "Blue accent, tighter chrome")}
         </div>
         ${itemRow(
-          "Frosted overlays",
+          "Modern UI Frosted Glass",
           "Blur the terminal behind menus, dropdowns, the command palette, the IME mirror, and the quick panel — the window stays opaque.",
           toggle(configStore.get("overlayGlass"), (on) => {
             configStore.set({ overlayGlass: on });

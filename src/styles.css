@@ -376,7 +376,7 @@ body {
   display: block;
 }
 
-/* Frosted overlays: tokens in src/ui/tokens.css (`--tt-glass-*`).
+/* Modern UI Frosted Glass: tokens in src/ui/tokens.css (`--tt-glass-*`).
    Menus / dropdowns / quick panel share `overlayGlass` → body.tt-glass.
    Palette glass lives in kit/palette.css; IME mirror glass is on `.ime-box`. */
 body.tt-glass .quick-panel,

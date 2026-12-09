@@ -25,10 +25,10 @@ function openAppearance(): HTMLElement {
 
 function glassSwitch(root: HTMLElement): HTMLButtonElement {
   const row = [...root.querySelectorAll(".row")].find((el) =>
-    el.querySelector(".row-title")?.textContent?.includes("Frosted overlays"),
+    el.querySelector(".row-title")?.textContent?.includes("Modern UI Frosted Glass"),
   );
   const btn = row?.querySelector<HTMLButtonElement>(".tt-switch");
-  expect(btn, "Frosted overlays switch").toBeTruthy();
+  expect(btn, "Modern UI Frosted Glass switch").toBeTruthy();
   return btn!;
 }
 
@@ -39,7 +39,7 @@ describe("settings — appearance chrome", () => {
     configStore.set({ chromeSkin: "cursor", overlayGlass: false });
   });
 
-  it("Chrome Skin lives with Frosted overlays (not a Quick Panel section)", () => {
+  it("Chrome Skin lives with Modern UI Frosted Glass (not a Quick Panel section)", () => {
     const root = openAppearance();
     const appearance = root.querySelector('.settings-panel-content[data-panel="appearance"]')!;
     const titles = [...appearance.querySelectorAll(".section-title")].map((el) =>
@@ -60,7 +60,7 @@ describe("settings — appearance chrome", () => {
     expect(vscode!.classList.contains("selected")).toBe(true);
   });
 
-  it("Frosted overlays writes overlayGlass immediately (no Apply gate)", () => {
+  it("Modern UI Frosted Glass writes overlayGlass immediately (no Apply gate)", () => {
     const root = openAppearance();
     expect(configStore.get("overlayGlass")).toBe(false);
     glassSwitch(root).click();
@@ -68,10 +68,10 @@ describe("settings — appearance chrome", () => {
     expect(glassSwitch(root).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("Frosted overlays copy covers palette and the IME mirror", () => {
+  it("Modern UI Frosted Glass copy covers palette and the IME mirror", () => {
     const root = openAppearance();
     const row = [...root.querySelectorAll(".row")].find((el) =>
-      el.querySelector(".row-title")?.textContent?.includes("Frosted overlays"),
+      el.querySelector(".row-title")?.textContent?.includes("Modern UI Frosted Glass"),
     );
     const desc = row?.querySelector(".row-desc")?.textContent ?? "";
     expect(desc).toMatch(/command palette/i);
