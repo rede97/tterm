@@ -5,10 +5,16 @@
 // per-panel state, pending edits live in the DOM until Apply and a Revert
 // re-render resets them.
 
+import {
+  customTerminalProfiles,
+  mergeTerminalProfiles,
+  type TerminalProfile,
+} from "../config/terminal-profiles";
 import { type ConfigState, configStore } from "../core/store";
 import { createSettingsPanel } from "../ui/dom";
 import { html, itemRow, nothing, render, repeat, section } from "../ui/lit";
 import { syncSelectTexts, ttSelect } from "../ui/select";
+import { showTerminalProfileEditor } from "./terminalprofileeditor";
 
 export function createProfilePanel(): HTMLElement {
   const panel = createSettingsPanel("profile");
@@ -24,8 +30,36 @@ export function refreshProfilePanel(root: HTMLElement): void {
   if (panel) renderProfilePanel(panel);
 }
 
+function refreshLocalProfiles(panel: HTMLElement): void {
+  const imported = configStore
+    .get("localProfiles")
+    .filter((profile) => profile.source !== "custom");
+  configStore.set({ localProfiles: mergeTerminalProfiles(imported) });
+  renderProfilePanel(panel);
+}
+
+function editCustomProfile(panel: HTMLElement, profile?: TerminalProfile): void {
+  showTerminalProfileEditor({
+    profile,
+    onSaved: (name) => {
+      if (profile && configStore.get("defaultLocalProfile") === profile.name) {
+        configStore.set({ defaultLocalProfile: name });
+      }
+      refreshLocalProfiles(panel);
+    },
+    onDeleted: (name) => {
+      if (configStore.get("defaultLocalProfile") === name) {
+        configStore.set({ defaultLocalProfile: null });
+      }
+      refreshLocalProfiles(panel);
+    },
+  });
+}
+
 function renderProfilePanel(panel: HTMLElement): void {
   const localProfiles = configStore.get("localProfiles");
+  const customProfiles = customTerminalProfiles();
+  const imported = localProfiles.filter((profile) => profile.source !== "custom");
   const hiddenProfiles = configStore.get("hiddenProfiles");
   // The select must OPEN on the configured default — an unmarked select
   // falls back to the first option and the next Apply silently rewrites
@@ -58,6 +92,41 @@ function renderProfilePanel(panel: HTMLElement): void {
         ),
       )}
       ${section(
+        "Custom Profiles",
+        html`
+          <div class="row-desc" style="margin-bottom:6px">
+            Stored in terminal-profiles.json. Custom entries override imported
+            profiles with the same name and may set a working directory.
+          </div>
+          <div id="set-terminal-profile-list" class="tp-list">
+            ${repeat(
+              customProfiles,
+              (p) => p.name,
+              (p) => html`<div class="check-row tp-item" data-profile=${p.name}>
+                <div class="check-main">
+                  <div class="check-title">${p.name}</div>
+                  <div class="check-meta">${p.command}</div>
+                  ${p.cwd ? html`<div class="check-meta">${p.cwd}</div>` : nothing}
+                </div>
+                <div class="check-actions">
+                  <button class="tt-btn tt-btn-ghost tp-edit" @click=${() => editCustomProfile(panel, p)}>
+                    Edit
+                  </button>
+                </div>
+              </div>`,
+            )}
+            <button
+              id="set-terminal-profile-new"
+              class="check-row tp-new"
+              @click=${() => editCustomProfile(panel)}
+            >
+              <span class="tp-new-label">+ New Profile</span>
+              <span class="tp-new-hint">Command and optional directory</span>
+            </button>
+          </div>
+        `,
+      )}
+      ${section(
         "Imported from Windows Terminal",
         html`
           <div class="row-desc" style="margin-bottom:10px">
@@ -65,10 +134,10 @@ function renderProfilePanel(panel: HTMLElement): void {
             pattern as SSH hosts). Pending until Apply.
           </div>
           ${
-            localProfiles.length === 0
+            imported.length === 0
               ? html`<div class="row-desc">No Windows Terminal profiles found yet.</div>`
               : repeat(
-                  localProfiles,
+                  imported,
                   (p) => p.name,
                   (
                     p,

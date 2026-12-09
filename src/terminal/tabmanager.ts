@@ -206,6 +206,9 @@ export class TabManager {
     const el = document.createElement("div");
     el.className = "tab";
     el.dataset.tabId = tab.id;
+    // Programmatic focus target while a native resize rebuilds the TSF
+    // editor context; -1 keeps tabs out of the keyboard tab order.
+    el.tabIndex = -1;
     // NOTE: no data-tauri-drag-region here — tabs support mouse-based
     // drag reordering, which would conflict with native window dragging.
 
@@ -285,11 +288,11 @@ export class TabManager {
   // Resolve the user's default local profile (settings → Profiles), falling
   // back to the first known profile. Returns null when no profiles are
   // loaded (backend get_shell() fallback kicks in).
-  defaultLocalProfile(): { command: string; name: string } | null {
+  defaultLocalProfile(): { command: string; name: string; cwd?: string } | null {
     const defName =
       configStore.get("defaultLocalProfile") ?? configStore.get("localProfiles")[0]?.name ?? null;
     const p = defName ? configStore.get("localProfiles").find((x) => x.name === defName) : null;
-    return p ? { command: p.command, name: p.name } : null;
+    return p ? { command: p.command, name: p.name, cwd: p.cwd } : null;
   }
 
   async createLocalTab(
@@ -891,7 +894,7 @@ export class TabManager {
         return;
       }
       const p = this.defaultLocalProfile();
-      if (p) this.createLocalTab(p.command, p.name);
+      if (p) this.createLocalTab(p.command, p.name, p.cwd);
       else this.createLocalTab();
     });
     btn.addEventListener("contextmenu", (e) => {

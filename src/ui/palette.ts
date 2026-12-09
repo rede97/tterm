@@ -54,11 +54,11 @@ import { restoreTerminalFocus } from "./termfocus";
 import { showToast } from "./toast";
 
 export interface PaletteHandlers {
-  listLocalProfiles: () => { name: string; command: string }[];
+  listLocalProfiles: () => { name: string; command: string; cwd?: string }[];
   listSshHosts: () => SshHost[];
   // Fresh enumeration may be async — the page shows a loading row.
   listSerialPorts: () => Promise<SerialPort[]>;
-  openLocalTab: (command?: string, label?: string) => void;
+  openLocalTab: (command?: string, label?: string, cwd?: string) => void;
   openSshTab: (host: SshHost, password?: string) => void;
   openSerialTab: (port: SerialPort) => void;
   // Active-tab context for session commands (serial setters, forwards).
@@ -221,7 +221,7 @@ function newTabLocalPage(): PalettePage {
       return profiles.map((p) => ({
         label: p.name,
         detail: p.command,
-        action: () => run(() => h.openLocalTab(p.command, p.name)),
+        action: () => run(() => h.openLocalTab(p.command, p.name, p.cwd)),
       }));
     },
   };

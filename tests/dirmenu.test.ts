@@ -51,6 +51,18 @@ describe("TabManager.defaultLocalProfile", () => {
     });
   });
 
+  it("carries the custom profile working directory", () => {
+    configStore.set({
+      localProfiles: [{ name: "Dev", command: "pwsh.exe", cwd: "D:\\src", source: "custom" }],
+      defaultLocalProfile: "Dev",
+    });
+    expect(tabManager.defaultLocalProfile()).toEqual({
+      command: "pwsh.exe",
+      name: "Dev",
+      cwd: "D:\\src",
+    });
+  });
+
   it("returns null when no profiles are loaded (backend shell fallback)", () => {
     expect(tabManager.defaultLocalProfile()).toBeNull();
   });

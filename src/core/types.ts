@@ -36,6 +36,10 @@ export interface SshConfigGlobals {
 export interface LocalProfile {
   name: string;
   command: string;
+  /** Working directory passed to pty_spawn for custom profiles. */
+  cwd?: string;
+  /** Custom profiles come from terminal-profiles.json; WT entries are imported. */
+  source?: "custom" | "wt";
 }
 
 // Backend session-spawn result: hub endpoint + auth token for the WS attach.

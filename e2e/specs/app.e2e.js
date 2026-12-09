@@ -536,10 +536,7 @@ describe("TTerm application", () => {
     });
   });
 
-  it("tabs are equal width and carry the full name in the hover tooltip", async () => {
-    // Equal sizing (Chrome/WT style): every .tab shares the same width at
-    // any moment, CAPPED at 180px even when a single tab could fill the
-    // whole bar; the full label lives in the title attribute.
+  it("tabs are content-sized and carry the full name in the hover tooltip", async () => {
     await browser.waitUntil(async () => (await $$("#tabs .tab")).length >= 1, { timeout: 15000 });
     const single = await browser.execute(() =>
       Math.round(document.querySelector("#tabs .tab").getBoundingClientRect().width),
@@ -556,13 +553,56 @@ describe("TTerm application", () => {
       })),
     );
     expect(info.length).toBeGreaterThanOrEqual(3);
-    const widths = new Set(info.map((t) => t.w));
-    expect(widths.size).toBe(1);
     for (const t of info) {
       expect(t.w).toBeLessThanOrEqual(180);
+      expect(t.w).toBeGreaterThanOrEqual(108);
       expect(t.title).toBe(t.label);
       expect(t.title.length).toBeGreaterThan(0);
     }
+  });
+
+  it("grows the tabs leftward group while the spacer pushes controls right", async () => {
+    await browser.execute(async () => {
+      const mgr = window.__tterm.mgr;
+      const ids = [...mgr.tabs.keys()];
+      for (const id of ids.slice(1)) await mgr.closeTab(id);
+    });
+    await browser.waitUntil(async () => (await $$("#tabs .tab")).length === 1, {
+      timeout: 15000,
+      timeoutMsg: "could not reduce to 1 tab",
+    });
+    const before = await browser.execute(() => document.getElementById("tabs").clientWidth);
+    await browser.execute(() => {
+      void window.__tterm.mgr.createDemoTab();
+    });
+    await browser.waitUntil(async () => (await $$("#tabs .tab")).length === 2, {
+      timeout: 15000,
+      timeoutMsg: "second tab did not open",
+    });
+    await browser.pause(200);
+
+    const layout = await browser.execute(() => {
+      const bar = document.getElementById("tab-bar").getBoundingClientRect();
+      const tabs = document.getElementById("tabs");
+      const tabsRect = tabs.getBoundingClientRect();
+      const spacer = document.getElementById("drag-spacer").getBoundingClientRect();
+      const controls = document.getElementById("window-controls").getBoundingClientRect();
+      return {
+        tabsWidth: tabs.clientWidth,
+        scrollWidth: tabs.scrollWidth,
+        tabsLeft: tabsRect.left,
+        spacerLeft: spacer.left,
+        spacerRight: spacer.right,
+        controlsLeft: controls.left,
+        controlsRight: controls.right,
+        barRight: bar.right,
+      };
+    });
+    expect(layout.tabsWidth).toBeGreaterThan(before + 80);
+    expect(Math.abs(layout.scrollWidth - layout.tabsWidth)).toBeLessThanOrEqual(1);
+    expect(layout.spacerLeft).toBeGreaterThanOrEqual(layout.tabsLeft + layout.tabsWidth - 1);
+    expect(Math.abs(layout.controlsLeft - layout.spacerRight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.controlsRight - layout.barRight)).toBeLessThanOrEqual(1);
   });
 
   it("keeps the new-tab buttons flush against the last tab", async () => {

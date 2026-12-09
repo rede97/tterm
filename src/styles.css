@@ -53,9 +53,10 @@ body {
 
 #tabs {
   display: flex;
-  /* Fill the tab bar so tabs can share the width equally; shrinks under
-     pressure (drag spacer yields first), then overflow-x scrolls. */
-  flex: 1 1 auto;
+  /* Content-sized strip: tabs stay left, the drag spacer takes every
+     remaining pixel and pushes the window controls right. Under pressure
+     #tabs shrinks before the 70px drag floor is reached, then scrolls. */
+  flex: 0 1 auto;
   overflow-x: auto;
   overflow-y: hidden;
   height: 100%;
@@ -63,7 +64,8 @@ body {
 }
 
 #drag-spacer {
-  flex: 1;
+  flex: 1 1 70px;
+  flex-shrink: 0;
   height: 100%;
   /* Always leave ~a small tab's width of grabbable empty space for window
      dragging, even when the tab strip overflows. */
@@ -261,7 +263,6 @@ body {
   display: flex;
   height: 100%;
   flex-shrink: 0;
-  margin-left: 1cm;
 }
 
 /* Quick actions + park-to-tray are one same-width group inside
@@ -871,11 +872,10 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   display: flex;
   align-items: center;
   position: relative;
-  /* Equal sizing (Chrome/Windows Terminal style): all tabs share the bar
-     equally, capped at 180px, shrinking together down to 108px under
-     pressure, then #tabs scrolls. Truncated names are available via the
-     hover tooltip. */
-  flex: 1 1 0;
+  /* Content-sized: each tab grows with its label, capped at 180px, and
+     shrinks down to 108px under pressure before #tabs scrolls. Truncated
+     names are available via the hover tooltip. */
+  flex: 0 1 auto;
   min-width: 108px;
   max-width: 180px;
   height: 100%;
@@ -916,6 +916,10 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
 .tab.active {
   background: var(--tt-tab-active);
   box-shadow: var(--tt-tab-active-mark);
+}
+
+.tab:focus {
+  outline: none;
 }
 
 .tab:hover:not(.active) {
@@ -3616,6 +3620,93 @@ body[data-skin="cursor"] .check-box:checked::after {
 
 .sp-name:focus {
   border-color: var(--tt-focus);
+}
+
+/* Terminal profiles are long command lines, not compact serial presets.
+   Keep their editor wide and give the editable fields the space. */
+.tp-dialog {
+  width: min(880px, calc(100% - 64px));
+}
+
+.tp-header {
+  margin-bottom: 18px;
+}
+
+.tp-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  padding: 7px 0;
+}
+
+.tp-label {
+  color: var(--tt-muted);
+  font-size: var(--tt-fs-label);
+  font-weight: var(--tt-title-weight);
+}
+
+.tp-input {
+  width: 100%;
+  min-width: 0;
+  height: var(--tt-ctrl-h);
+  padding: 0 10px;
+  background: var(--tt-inset);
+  border: 1px solid var(--tt-line-strong);
+  border-radius: var(--tt-radius-ctrl);
+  color: var(--tt-text);
+  font-family: var(--tt-ui);
+  font-size: var(--tt-fs-ctrl);
+  font-weight: var(--tt-title-weight);
+  outline: none;
+}
+
+.tp-input:focus {
+  border-color: var(--tt-focus);
+}
+
+.tp-monospace {
+  font-family: var(--tt-mono);
+  font-weight: var(--tt-ui-weight);
+}
+
+.tp-hint {
+  margin: 10px 0 18px 118px;
+  color: var(--tt-muted);
+  font-size: var(--tt-fs-caption);
+}
+
+/* Custom terminal profiles use the same full-width row language as the
+   imported profile list; "+ New Profile" is another row, not a card. */
+.tp-item {
+  align-items: center;
+}
+
+.tp-item .check-meta {
+  overflow-wrap: anywhere;
+}
+
+.tp-new {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--tt-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.tp-new-label {
+  font-size: var(--tt-fs-body);
+  font-weight: var(--tt-title-weight);
+}
+
+.tp-new-hint {
+  color: var(--tt-muted);
+  font-size: var(--tt-fs-desc);
 }
 
 .sp-label {

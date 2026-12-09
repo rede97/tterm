@@ -114,7 +114,7 @@ function populateMenu() {
       if (hiddenProfiles.includes(p.name)) continue;
       localCol.appendChild(
         createMenuItem(TerminalIcon, p.name, "", () =>
-          tabManager.createLocalTab(p.command, p.name),
+          tabManager.createLocalTab(p.command, p.name, p.cwd),
         ),
       );
     }

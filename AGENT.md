@@ -147,7 +147,7 @@ Key facts:
 - `PtySession` stores the PTY `master` (`None` after child exit), a per-spawn `nonce` guarding the watchdog against respawn races, and the last known `size` (respawns keep it). A watchdog thread waits on `child.wait()`; on exit it sets `master = None`, closing ConPTY so the relay read pump unblocks (ConPTY never signals EOF on child death).
 - All sessions share one WebSocket relay hub bound once at startup: `ws://127.0.0.1:{port}/pty/{id}?token={token}`, per-process random token, 403/404 on bad auth/route. Session death does NOT close the socket (dead mode); only `pty_kill` tears a slot down (WS Close frame). The same port also serves plain HTTP: the accept loop peeks (non-consuming) — `Upgrade: websocket` goes to tungstenite, anything else to the share API in `share.rs` (see "AI session sharing" below).
 
-Frontend → backend commands (invoke): the single source of truth is the `tterm_commands!` macro in `src-tauri/src/lib.rs` (one list for both build profiles; debug builds append `demo_spawn`/`anime_spawn`). Notable families: `pty_*` (spawn/resize/kill), `window_*` (controls + maximize/fullscreen for zen), `read/write/delete_config_file` (per-topic JSON: config / themes / serial-profiles / keybindings / ssh-history), `ssh_*` + `sshclient::ssh_*` (config file, embedded client, forwards, keygen), `serial_*`, `share_*`, `tray_*`, and `open_new_window` / `pick_directory` / `save_text_file`.
+Frontend → backend commands (invoke): the single source of truth is the `tterm_commands!` macro in `src-tauri/src/lib.rs` (one list for both build profiles; debug builds append `demo_spawn`/`anime_spawn`). Notable families: `pty_*` (spawn/resize/kill), `window_*` (controls + maximize/fullscreen for zen), `read/write/delete_config_file` (per-topic JSON: config / themes / serial-profiles / terminal-profiles / keybindings / ssh-history), `ssh_*` + `sshclient::ssh_*` (config file, embedded client, forwards, keygen), `serial_*`, `share_*`, `tray_*`, and `open_new_window` / `pick_directory` / `save_text_file`.
 
 Backend → frontend: WebSocket binary frames → `BatchAttachAddon`, which coalesces messages within a 6 ms window before `terminal.write()`: ConPTY splits a full-screen frame into a bare `ESC[2J` + content ~1–3 ms apart, and unbatched writes present the erase as a blank frame (flicker). Full postmortem: `docs/bugfix-fullscreen-flicker.md` — **do not remove the batching in refactors.**
 
@@ -295,8 +295,8 @@ the existing classes/tokens for new popups.
 
 ## Quick-status button & panel
 
-`#quick-status` sits between `#drag-spacer` and `#window-controls` (the 1 cm
-margin on `#window-controls` keeps it off the minimize button). Its dot
+`#quick-status` is the first control inside `#window-controls`, flush against
+`#drag-spacer`; the group has no extra margin before the minimize button. Its dot
 reflects the active tab: red = session down, blue = AI-shared
 (`updateQuickButton()` is called from TabManager switch/close/share and the
 `session-state` listener; switching tabs closes the panel). Panel content

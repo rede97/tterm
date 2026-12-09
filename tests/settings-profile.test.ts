@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: () => Promise.resolve("1.0.1") }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
+import { loadTerminalProfiles } from "../src/config/terminal-profiles";
 import { configStore } from "../src/core/store";
 import { createSettingsContent } from "../src/settings/index";
 import { refreshProfilePanel } from "../src/settings/profile";
@@ -21,9 +22,10 @@ const PROFILES = [
   { name: "Ubuntu", command: "wsl.exe -d Ubuntu" },
 ];
 
-beforeEach(() => {
+beforeEach(async () => {
   document.body.innerHTML = "";
   invokeMock.mockClear();
+  await loadTerminalProfiles();
   configStore.set({
     localProfiles: PROFILES.map((p) => ({ ...p })),
     hiddenProfiles: [],
@@ -76,5 +78,36 @@ describe("settings — profile panel", () => {
     expect(ps.checked).toBe(false);
     // Panel-scoped: the settings page chrome survives the re-render.
     expect(root.querySelectorAll(".settings-nav-item")).toHaveLength(6);
+  });
+
+  it("creates a custom profile in its own file and keeps imports separate", async () => {
+    const root = createSettingsContent();
+    document.body.appendChild(root);
+    root.querySelector<HTMLButtonElement>("#set-terminal-profile-new")!.click();
+    const overlay = document.body.querySelector<HTMLElement>(".sp-overlay")!;
+    overlay.querySelector<HTMLInputElement>(".tp-name")!.value = "Dev";
+    overlay.querySelector<HTMLInputElement>(".tp-command")!.value = "pwsh.exe";
+    overlay.querySelector<HTMLInputElement>(".tp-cwd")!.value = "D:\\src";
+    overlay.querySelector<HTMLButtonElement>(".tp-save")!.click();
+
+    await vi.waitFor(() => {
+      expect(root.querySelector('.tp-item[data-profile="Dev"]')).toBeTruthy();
+    });
+    expect(document.body.querySelector(".sp-overlay")).toBeNull();
+    const write = invokeMock.mock.calls.find(
+      ([command, args]) => command === "write_config_file" && args?.name === "terminal-profiles",
+    );
+    expect(JSON.parse(write![1].content)).toEqual({
+      version: 1,
+      profiles: [{ name: "Dev", command: "pwsh.exe", cwd: "D:\\src" }],
+    });
+    expect(profileSelect(root).querySelectorAll(".tt-option")).toHaveLength(3);
+    expect(root.querySelectorAll(".wt-profile-check")).toHaveLength(2);
+    expect(configStore.get("localProfiles")[0]).toEqual({
+      name: "Dev",
+      command: "pwsh.exe",
+      cwd: "D:\\src",
+      source: "custom",
+    });
   });
 });

@@ -14,7 +14,7 @@ import { dismissChromePopups, registerChromePopup } from "../ui/popups";
 // ---- Injected handlers (bound by wiring.ts — no tabmanager import here) ----
 
 export interface DirMenuHandlers {
-  defaultLocalProfile: () => { command: string; name: string } | null;
+  defaultLocalProfile: () => { command: string; name: string; cwd?: string } | null;
   createLocalTab: (command?: string, label?: string, cwd?: string) => Promise<unknown>;
 }
 

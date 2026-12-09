@@ -48,16 +48,17 @@ mod tests {
 }
 
 // All app config lives in per-topic JSON files under the app config dir
-// (config.json / themes.json / serial-profiles.json / keybindings.json /
-// ssh-history.json).
+// (config.json / themes.json / serial-profiles.json / terminal-profiles.json /
+// keybindings.json / ssh-history.json).
 //
 // Rust does RAW I/O only — parsing, merging, validation, and migration are
 // all frontend concerns. The whitelist keeps this from becoming an
 // arbitrary-file read/write primitive.
-const CONFIG_FILES: [&str; 5] = [
+const CONFIG_FILES: [&str; 6] = [
     "config",
     "themes",
     "serial-profiles",
+    "terminal-profiles",
     "keybindings",
     "ssh-history",
 ];

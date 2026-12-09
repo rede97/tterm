@@ -1,6 +1,7 @@
 // Settings shell — sidebar navigation, footer (Apply/Revert), panel routing.
 // Delegates panel content to settings-*.ts modules.
 
+import { mergeTerminalProfiles } from "../config/terminal-profiles";
 import { loadAllWtData } from "../config/wt-profiles";
 import { logCatch } from "../core/errorlog";
 import { configStore } from "../core/store";
@@ -156,7 +157,10 @@ export function createSettingsContent(): HTMLElement {
     await configStore.load();
     // Reload WT profiles in case they changed
     const wt = await loadAllWtData();
-    configStore.set({ localProfiles: wt.profiles, vsInstalls: wt.vsInstalls });
+    configStore.set({
+      localProfiles: mergeTerminalProfiles(wt.profiles),
+      vsInstalls: wt.vsInstalls,
+    });
     updateFontStack(parseFontFamily(configStore.get("fontFamily")));
     refreshAll(root);
     appDirty = false;
@@ -253,7 +257,10 @@ export function createSettingsContent(): HTMLElement {
   if (configStore.get("localProfiles").length === 0) {
     void loadAllWtData()
       .then((wt) => {
-        configStore.set({ localProfiles: wt.profiles, vsInstalls: wt.vsInstalls });
+        configStore.set({
+          localProfiles: mergeTerminalProfiles(wt.profiles),
+          vsInstalls: wt.vsInstalls,
+        });
         refreshProfilePanel(root);
       })
       .catch((e) => {

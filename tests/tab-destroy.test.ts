@@ -42,6 +42,7 @@ function makeTab(id = "tab-1"): { tab: TerminalTab; container: HTMLElement } {
   const tab = new TerminalTab(id, "local", "probe", container);
   // TabManager assigns this after construction (_createTabElement).
   const tabEl = document.createElement("div");
+  tabEl.tabIndex = -1;
   document.body.appendChild(tabEl);
   tab.tabElement = tabEl;
   // TabManager calls this once the backend session exists.
@@ -115,17 +116,35 @@ describe("TerminalTab.destroy cleanup chain", () => {
 });
 
 describe("TerminalTab native IME resize reset", () => {
-  it("hands focus through a temporary editor after resize settles", () => {
+  it("moves focus to the active tab while resizing, then restores the textarea", () => {
     vi.useFakeTimers();
     const { tab } = makeTab();
     tab.show();
+    const textarea = tab.terminal.textarea!;
     const focusSpy = vi.spyOn(HTMLTextAreaElement.prototype, "focus");
 
     tab.terminal.resize(tab.terminal.cols + 1, tab.terminal.rows);
+    expect(document.activeElement).toBe(tab.tabElement);
+    expect(focusSpy).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(300);
+    expect(document.activeElement).toBe(textarea);
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+    tab.destroy();
+  });
+
+  it("keeps focus where the user moved it during the resize", () => {
+    vi.useFakeTimers();
+    const { tab } = makeTab();
+    tab.show();
+    const other = document.createElement("input");
+    document.body.appendChild(other);
+
+    tab.terminal.resize(tab.terminal.cols + 1, tab.terminal.rows);
+    other.focus();
     vi.advanceTimersByTime(300);
 
-    expect(focusSpy).toHaveBeenCalledTimes(2);
-    expect(tab.element.querySelectorAll("textarea")).toHaveLength(1);
+    expect(document.activeElement).toBe(other);
     tab.destroy();
   });
 

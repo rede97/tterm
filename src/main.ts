@@ -16,6 +16,7 @@ import { loadCustomThemes } from "./config/custom-themes";
 import { loadSerialProfiles } from "./config/serial-profiles";
 import { loadSshConfig } from "./config/ssh-config";
 import { loadSshHistory } from "./config/ssh-history";
+import { loadTerminalProfiles, mergeTerminalProfiles } from "./config/terminal-profiles";
 import { loadAllWtData } from "./config/wt-profiles";
 import { logCatch, logError, swallow } from "./core/errorlog";
 import "./core/devhooks";
@@ -276,9 +277,10 @@ configStore
     applyTerminalBackground(findTheme(configStore.get("themeName")).theme);
 
     await loadSerialProfiles();
+    await loadTerminalProfiles();
     await loadSshHistory();
     configStore.set({
-      localProfiles: wt.profiles,
+      localProfiles: mergeTerminalProfiles(wt.profiles),
       vsInstalls: wt.vsInstalls,
     });
 
@@ -301,7 +303,7 @@ configStore
     }
 
     const p = tabManager.defaultLocalProfile();
-    if (p) await tabManager.createLocalTab(p.command, p.name);
+    if (p) await tabManager.createLocalTab(p.command, p.name, p.cwd);
     else await tabManager.createLocalTab();
   })
   .catch((e) => {

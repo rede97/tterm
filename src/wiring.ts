@@ -70,7 +70,7 @@ export function initShortcutsWiring(): void {
         .get("sshHosts")
         .filter((h) => !configStore.get("hiddenSshHosts").includes(h.name)),
     listSerialPorts: () => loadSerialPorts(),
-    openLocalTab: (command, label) => void tabManager.createLocalTab(command, label),
+    openLocalTab: (command, label, cwd) => void tabManager.createLocalTab(command, label, cwd),
     openSshTab: (host, password) => void tabManager.createSshTab(host, password),
     openSerialTab: (port) => void tabManager.createSerialTab(port),
     getActiveTab: () => {
