@@ -5,7 +5,7 @@
 //
 // Feature modules register their closer at load; they never import each other.
 
-export type ChromePopup = "context" | "profile" | "dir" | "quick" | "palette" | "switcher";
+export type ChromePopup = "context" | "profile" | "dir" | "quick" | "palette" | "switcher" | "dev";
 
 const closers: Partial<Record<ChromePopup, () => void>> = {};
 

@@ -179,6 +179,9 @@ if (import.meta.env.DEV) {
       };
     });
   });
+  // Layout tools (outline + hover box-model inspector). Dynamic import inside
+  // the DEV branch, so the module never lands in a production bundle.
+  void import("./ui/devtools").then((m) => m.initDevTools());
 }
 
 tabManager.initNewTabButton();

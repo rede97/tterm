@@ -180,7 +180,11 @@ pub fn run() {
         .invoke_handler({
             #[cfg(debug_assertions)]
             {
-                tterm_commands!(demo::demo_spawn, demo::anime_spawn)
+                tterm_commands!(
+                    demo::demo_spawn,
+                    demo::anime_spawn,
+                    window::window_open_devtools
+                )
             }
             #[cfg(not(debug_assertions))]
             {

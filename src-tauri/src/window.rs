@@ -161,6 +161,13 @@ pub fn window_set_fullscreen(window: tauri::Window, on: bool) {
     let _ = window.set_fullscreen(on);
 }
 
+/// Open the WebView2 inspector. Registered only in debug builds (see
+/// `tterm_commands!` in lib.rs), so release builds cannot reach it.
+#[tauri::command]
+pub fn window_open_devtools(window: tauri::WebviewWindow) {
+    window.open_devtools();
+}
+
 /// One-shot flag: set when the frontend's confirm flow approves a close.
 /// The close-requested hook checks and clears it, letting exactly that
 /// close through while every unconfirmed request is prevented.
