@@ -14,7 +14,7 @@
 
 ## 2. 根因（代码级）
 
-OS 候选窗位置完全由 xterm 隐藏 textarea 的 `left/top` 决定。当前实现有三条时序脆弱路径：
+OS 候选窗通常跟随 xterm 隐藏 textarea 的 `left/top`，但 Windows 原生拖拽 resize 后，WebView2/TSF 可能继续保留独立的失效 composition 坐标；此时 textarea 与镜像位置正确，候选窗仍会越出应用。当前实现有三条时序脆弱路径：
 
 1. **锚定依赖瞬态几何**（`imefreeze.ts pxPos()`）：
    - `element.clientWidth/clientHeight` 在布局瞬变（resize、面板开合、隐藏 tab）时短暂为 0；
@@ -44,3 +44,19 @@ Windows TSF/IMM32 双栈与 IME 厂商差异是触发面的放大器；**输入�
 - 单元测试：0 尺寸/缺度量的瞬态拍断言 textarea 不被写 `(0,0)`；composition 期间 `ime-mirror-on` 不翻转；
 - 当前基线：相关 Vitest、`bun run test:e2e:ime`（真实 Windows 中文输入，含两种 resize 顺序）。
 - **真人 IME 专项测试**（关闭 backlog 项之前必做）：见 `docs/backlog.md` 勾选清单。自动化不能代替 TSF。
+
+## 5. 原生拖拽 resize：TSF 编辑上下文失步
+
+真实 OMP + WeType 复现中，拖拽缩小窗口后，textarea 和 ImeBox 都位于应用内，但候选窗主体到了桌面 `(9,77)`，阴影到了 `(0,57)`。因此这不是 DOM 安全边距可以单独解决的问题。直接从测试进程调用 `SetWindowPos` 移动 WeType 候选窗返回错误 5（Access Denied），不能采用外部强制夹取。
+
+切换 tab 有效的原因不是单纯隐藏或 blur，而是焦点经过了另一个 tab 的 textarea，促使 WebView2/TSF 重建编辑上下文。仅对原 textarea 做 blur/focus、仅隐藏 textarea、仅隐藏整个 terminal-instance 均不能复现该恢复效果。
+
+修复位于 `TerminalTab` 的 resize 去抖回调：
+
+1. resize 停止 300ms 后执行，避免连续拖拽反复重建；
+2. 仅在 `imeBox.isComposing === false` 时执行，不打断正在组词的输入；
+3. 结束空 composition 并让原 textarea 失焦；
+4. 临时插入一个 1px textarea，转移焦点后立即移除；
+5. 恢复原终端焦点并刷新 IME 锚点。
+
+真实输入法回归使用 `e2e/specs/ime-release-native.manual.js`，覆盖“OMP 输入 → 鼠标拖拽 resize → 再次输入 → 新建 tab 并切回 → 再次输入”，同时断言 WeType 候选窗主体和阴影均位于应用窗口内。该用例可在 Debug 和 Release 两种配置运行。

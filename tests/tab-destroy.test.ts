@@ -3,7 +3,7 @@
 // removed, re-anchor interval stopped, re-attach timer cancelled, DOM
 // removed, terminal disposed. Gaps here leak relay slots and intervals that
 // keep poking a disposed xterm (audit R8).
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn(() => Promise.resolve(null)) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -53,6 +53,11 @@ beforeEach(() => {
   sockets.length = 0;
   configStore.set({ renderer: "dom" });
   document.body.innerHTML = "";
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("TerminalTab.destroy cleanup chain", () => {
@@ -106,6 +111,37 @@ describe("TerminalTab.destroy cleanup chain", () => {
     // re-attach (socketGen bumped by destroy).
     sockets[0].fire("close", { code: 1006, wasClean: false });
     expect(sockets.length).toBe(before);
+  });
+});
+
+describe("TerminalTab native IME resize reset", () => {
+  it("hands focus through a temporary editor after resize settles", () => {
+    vi.useFakeTimers();
+    const { tab } = makeTab();
+    tab.show();
+    const focusSpy = vi.spyOn(HTMLTextAreaElement.prototype, "focus");
+
+    tab.terminal.resize(tab.terminal.cols + 1, tab.terminal.rows);
+    vi.advanceTimersByTime(300);
+
+    expect(focusSpy).toHaveBeenCalledTimes(2);
+    expect(tab.element.querySelectorAll("textarea")).toHaveLength(1);
+    tab.destroy();
+  });
+
+  it("does not tear down an active composition", () => {
+    vi.useFakeTimers();
+    const { tab } = makeTab();
+    tab.show();
+    const textarea = tab.terminal.textarea!;
+    textarea.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
+    const focusSpy = vi.spyOn(HTMLTextAreaElement.prototype, "focus");
+
+    tab.terminal.resize(tab.terminal.cols + 1, tab.terminal.rows);
+    vi.advanceTimersByTime(300);
+
+    expect(focusSpy).not.toHaveBeenCalled();
+    tab.destroy();
   });
 });
 

@@ -92,7 +92,7 @@ export class TerminalTab {
   private inputMuted = false;
   // IME freeze proxy handle (see util/imefreeze.ts) — disposed on destroy.
   private _imeFreeze?: FreezeHandle;
-  private _imeResizePending = false;
+  private _imeResizeTimer?: number;
   private _detachTouchScroll?: () => void;
 
   constructor(id: string, type: TabType, label: string, container: HTMLElement) {
@@ -130,7 +130,29 @@ export class TerminalTab {
     // fitDeferred's explicit invoke alone misses font-race refits, which left
     // size-dependent sessions (Anime TTY) rendering for a stale grid.
     this.terminal.onResize(() => {
-      this._imeResizePending = true;
+      clearTimeout(this._imeResizeTimer);
+      this._imeResizeTimer = window.setTimeout(() => {
+        this._imeResizeTimer = undefined;
+        if (this._destroyed || this.element.style.display === "none") return;
+        const textarea = this.terminal.textarea;
+        if (!this.imeBox.isComposing && textarea) {
+          // A native drag-resize can leave WebView2's TSF composition context
+          // with stale screen coordinates even when the textarea anchor is
+          // correct. Tab switching works because focus passes through another
+          // textarea. Reproduce that editor-context handoff synchronously.
+          textarea.dispatchEvent(new CompositionEvent("compositionend", { data: "" }));
+          textarea.blur();
+          const resetEditor = document.createElement("textarea");
+          resetEditor.style.cssText =
+            "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+          this.element.appendChild(resetEditor);
+          resetEditor.focus();
+          resetEditor.remove();
+          this.terminal.focus();
+        }
+        this._imeFreeze?.refresh();
+        this.imeBox.refreshAnchor();
+      }, 300);
       this.syncBackendSize();
     });
 
@@ -191,11 +213,6 @@ export class TerminalTab {
       const buf = this.terminal.buffer.active;
       this.cursorFilter.sample(buf.cursorX, buf.cursorY);
       this.refreshImeClasses();
-      if (this._imeResizePending) {
-        this._imeResizePending = false;
-        this._imeFreeze?.refresh();
-        this.imeBox.refreshAnchor();
-      }
       this.shareSeq++;
       recordShareSeq(this.terminal, this.shareSeq);
       if (this.shared) {
@@ -607,6 +624,8 @@ export class TerminalTab {
     this.socket = undefined;
     this._detachTouchScroll?.();
     this._detachTouchScroll = undefined;
+    clearTimeout(this._imeResizeTimer);
+    this._imeResizeTimer = undefined;
     this._imeFreeze?.dispose();
     this.sizeHint.destroy();
     this.imeBox.destroy();

@@ -1,3 +1,18 @@
+## v3.0.7
+
+Changes
+
+- **IME survives continuous native window resizing** — completing Chinese
+  input, dragging the window edge and typing again no longer sends WeType's
+  candidate window or its shadow outside the app. After resizing settles,
+  TTerm rebuilds WebView2's native editor focus without cancelling an active
+  composition. The pinned fallback also leaves room for the candidate
+  window's decoration.
+- **Real mouse-resize IME coverage** — Debug and Release E2E now start OMP,
+  enter Chinese text, drag the native window edge, enter it again, then
+  switch tabs and repeat. Assertions cover the native candidate and shadow
+  rectangles, not just the textarea or composition mirror.
+
 ## v3.0.6
 
 Changes

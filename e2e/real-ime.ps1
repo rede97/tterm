@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet("Type", "Commit", "Resize", "Cancel", "State")][string]$Action,
+    [Parameter(Mandatory = $true)][ValidateSet("Type", "Omp", "Commit", "Resize", "ResizeBurst", "DragResize", "Cancel", "State")][string]$Action,
     [string]$Application = (Join-Path $PSScriptRoot "../src-tauri/target/debug/tterm.exe"),
     [string]$Text = "nihao",
     [string]$OriginalHKL = "",
@@ -19,6 +19,9 @@ public static class RealIME {
     const uint INPUT_KEYBOARD = 1;
     const uint KEYEVENTF_KEYUP = 2;
     const uint WM_INPUTLANGCHANGEREQUEST = 0x50;
+    const uint MOUSEEVENTF_MOVE = 1;
+    const uint MOUSEEVENTF_LEFTDOWN = 2;
+    const uint MOUSEEVENTF_LEFTUP = 4;
 
     [StructLayout(LayoutKind.Sequential)]
     struct KEYBDINPUT {
@@ -72,7 +75,9 @@ public static class RealIME {
     }
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr hwnd, bool altTab);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint threadId);
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, INPUT[] inputs, int size);
@@ -119,7 +124,7 @@ public static class RealIME {
 
     public static string Prepare(IntPtr hwnd, string text, string clsidText, string profileText, bool shift) {
         ShowWindow(hwnd, 9);
-        if (!SetForegroundWindow(hwnd)) throw new Exception("SetForegroundWindow failed");
+        if (!SetForegroundWindow(hwnd)) SwitchToThisWindow(hwnd, true);
         Thread.Sleep(150);
         long original = LanguageOf(hwnd);
         var clsid = new Guid(clsidText);
@@ -153,6 +158,40 @@ public static class RealIME {
             throw new Exception("MoveWindow failed");
     }
 
+    public static void ResizeBurst(IntPtr hwnd) {
+        RECT rect;
+        if (!GetWindowRect(hwnd, out rect)) throw new Exception("GetWindowRect failed");
+        int width = rect.right - rect.left, height = rect.bottom - rect.top;
+        for (int i = 0; i < 8; i++) {
+            int w = Math.Max(820, width - (i % 2 == 0 ? 41 + i * 7 : 5 + i * 3));
+            int h = Math.Max(620, height - (i % 2 == 0 ? 37 + i * 5 : 3 + i * 2));
+            if (!MoveWindow(hwnd, rect.left, rect.top, w, h, true)) throw new Exception("MoveWindow failed");
+            Thread.Sleep(120);
+        }
+    }
+
+    static void SendMouse(uint flags) {
+        var input = new INPUT { type = 0 };
+        input.data.mi.dwFlags = flags;
+        var inputs = new[] { input };
+        if (SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT))) != 1)
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    public static void DragResize(IntPtr hwnd) {
+        RECT rect;
+        if (!GetWindowRect(hwnd, out rect)) throw new Exception("GetWindowRect failed");
+        SetCursorPos(rect.right - 3, rect.bottom - 3);
+        SendMouse(MOUSEEVENTF_LEFTDOWN);
+        for (int i = 1; i <= 14; i++) {
+            SetCursorPos(rect.right - i * 20, rect.bottom - i * 12);
+            Thread.Sleep(45);
+        }
+        SendMouse(MOUSEEVENTF_LEFTUP);
+    }
+
+    public static void StartOmp() { Tap(0x4F); Tap(0x4D); Tap(0x50); Tap(0x0D); }
+
     public static void Commit() { Tap(0x31); }
 
     public static void Cancel(IntPtr hwnd, string original, bool toggleBack) {
@@ -183,16 +222,17 @@ public static class RealIME {
         var windows = new List<string>();
         EnumWindows((w, p) => {
             if (!IsWindowVisible(w)) return true;
+            RECT r; GetWindowRect(w, out r);
+            if (r.right <= r.left || r.bottom <= r.top) return true;
             var title = new StringBuilder(512); GetWindowText(w, title, title.Capacity);
             var cls = new StringBuilder(256); GetClassName(w, cls, cls.Capacity);
-            string text = title.ToString(), kind = cls.ToString();
-            if ((text + kind).IndexOf("IME", StringComparison.OrdinalIgnoreCase) >= 0 || kind.IndexOf("Xaml", StringComparison.OrdinalIgnoreCase) >= 0) {
-                RECT r; GetWindowRect(w, out r);
-                windows.Add("\"" + kind.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\":[" + r.left + "," + r.top + "," + r.right + "," + r.bottom + "]");
-            }
+            uint pid; GetWindowThreadProcessId(w, out pid);
+            string text = title.ToString().Replace("\\", "\\\\").Replace("\"", "\\\"");
+            string kind = cls.ToString().Replace("\\", "\\\\").Replace("\"", "\\\"");
+            windows.Add("{\"class\":\"" + kind + "\",\"title\":\"" + text + "\",\"pid\":" + pid + ",\"rect\":[" + r.left + "," + r.top + "," + r.right + "," + r.bottom + "]}");
             return true;
         }, IntPtr.Zero);
-        return "{\"window\":[" + window.left + "," + window.top + "," + window.right + "," + window.bottom + "],\"imeOpen\":" + (open ? "true" : "false") + ",\"composition\":{\"available\":" + (hasComposition ? "true" : "false") + ",\"style\":" + composition.style + ",\"point\":[" + composition.point.x + "," + composition.point.y + "]},\"candidate\":{\"available\":" + (hasCandidate ? "true" : "false") + ",\"style\":" + candidate.style + ",\"point\":[" + candidate.point.x + "," + candidate.point.y + "]},\"windows\":{" + string.Join(",", windows.ToArray()) + "}}";
+        return "{\"window\":[" + window.left + "," + window.top + "," + window.right + "," + window.bottom + "],\"imeOpen\":" + (open ? "true" : "false") + ",\"composition\":{\"available\":" + (hasComposition ? "true" : "false") + ",\"style\":" + composition.style + ",\"point\":[" + composition.point.x + "," + composition.point.y + "]},\"candidate\":{\"available\":" + (hasCandidate ? "true" : "false") + ",\"style\":" + candidate.style + ",\"point\":[" + candidate.point.x + "," + candidate.point.y + "]},\"windows\":[" + string.Join(",", windows.ToArray()) + "]}";
     }
 }
 '@ -ReferencedAssemblies System.ComponentModel
@@ -209,8 +249,11 @@ if ($Action -eq "Type" -and -not $profileMatch.Success) {
 }
 switch ($Action) {
     "Type" { [RealIME]::Prepare($hwnd, $Text, $profileMatch.Groups[1].Value, $profileMatch.Groups[2].Value, $Shift.IsPresent) }
+    "Omp" { [RealIME]::StartOmp() }
     "Commit" { [RealIME]::Commit() }
     "Resize" { [RealIME]::ResizeWindow($hwnd) }
+    "ResizeBurst" { [RealIME]::ResizeBurst($hwnd) }
+    "DragResize" { [RealIME]::DragResize($hwnd) }
     "Cancel" { [RealIME]::Cancel($hwnd, $OriginalHKL, $ToggleBack.IsPresent) }
     "State" { [RealIME]::State($hwnd) }
 }
