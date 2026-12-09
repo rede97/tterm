@@ -5,9 +5,8 @@
 <h1 align="center">TTerm</h1>
 
 <p align="center">
-  <strong>A lightweight, fast Windows task terminal redesigned for development work in the AI agent era.</strong><br/>
-  It carries local, remote, and device workflows—not merely a tool.<br/>
-  Jump into any local, SSH, or serial session. Chinese input and agent TUIs work together. Cold start under a second.
+  <strong>A lightweight Windows terminal redesigned for development in the AI agent era.</strong><br/>
+  Local, SSH, and serial sessions switch instantly in one window; Chinese input and agent TUIs work together; cold start under a second.
 </p>
 
 <p align="center">
@@ -51,17 +50,17 @@
 
 ## Why TTerm
 
-### About 5.8 MB: light, and fast
+### About 6 MB: light, and fast
 
-Cold start under 1 second. Installer only about 5.8 MB.
+Cold start under 1 second, installer about 6 MB.
 
-### Ready out of the box, not merely a tool
+### Ready out of the box
 
-Bundled themes and monospace fonts. Built-in SSH client: existing `~/.ssh/config` hosts connect after install, with no extra toolchain. Built for vibe coding and agent workflows—not another traditional terminal with a longer feature list.
+Bundled themes and monospace fonts; the built-in SSH client connects the hosts already in `~/.ssh/config` right after install, with no extra toolchain. The goal is one terminal for you and your agents, not another traditional terminal with a longer feature list.
 
 ### Keyboard-first, VS Code-compatible
 
-Defaults follow VS Code habits (`Ctrl+Shift+P` / `Ctrl+P` / `Ctrl+Tab`). Daily work does not need the mouse.
+Defaults follow VS Code habits (`Ctrl+Shift+P` / `Ctrl+P` / `Ctrl+Tab`), so daily work does not need the mouse; every binding can be changed in Settings → Keyboard.
 
 ### Local, SSH, and serial as one workflow
 
@@ -76,21 +75,25 @@ Local shells, SSH, and serial are first-class tabs, each tuned for its scene.
 
 ### Chinese input (IME)
 
-TTerm rebuilds composition next to the input cell so Chinese (and Japanese / Korean) typing stays stable inside hidden-cursor TUIs. Windows IMEs and TUIs do not fit together natively; composition text jumping around has been a long-standing pain for Chinese Windows users.
+TTerm rebuilds composition next to the input cell so Chinese (and Japanese / Korean) typing stays stable inside hidden-cursor TUIs. Windows IMEs and TUIs do not fit together natively, and composition text jumping around has been a long-standing pain for Chinese Windows users.
+
+**IME behavior** in Settings → General has three modes: `Auto-detect` puts the IME at the caret the agent draws, `Pinned` fixes it at the window's bottom-left, `Off` follows xterm's own behavior.
 
 ## Features
 
 - **Local** — Windows Terminal profiles; shells from a chosen directory; Explorer **Open in TTerm**
-- **SSH** — passwords and passphrases typed in the tab; host-key dialog
+- **SSH** — passwords and passphrases typed in the tab; host-key dialog; local / remote / dynamic port forwarding
 - **Serial** — auto-discovery (USB VID/PID); direct / echo / line input; flow control and RTS/CTS/DTR/DSR
+- **AI session sharing** — character-level screen, keystrokes back with permission; the server listens only on `127.0.0.1`
 - **Session recovery** — silent reattach after sleep or a short transport drop
+- **Appearance** — bundled themes and fonts; **Modern UI Frosted Glass** (three opacity × three blur steps)
 - **Low overhead** — Tauri + xterm.js; terminal bytes stay on a local WebSocket, not IPC
 
 ## Who it is for
 
 ### People with Unix habits
 
-Not only for Chinese users. Windows has long lacked a solid terminal that is deeply adapted to Unix CLI/TUI and SSH workflows. That gap is sharper in the AI agent era, and it is one place Windows still trails macOS, Linux, and other Unix systems.
+Not only for Chinese users. Windows has long lacked a solid terminal deeply adapted to Unix CLI/TUI and SSH workflows, and the gap is sharper in the AI agent era.
 
 ### Ops and embedded engineers
 
@@ -103,7 +106,7 @@ Not only for Chinese users. Windows has long lacked a solid terminal that is dee
 
 ## Download
 
-Get the Windows installer (NSIS / MSI) from [Releases](https://github.com/rede97/tterm/releases/latest).
+Get the Windows installer (NSIS / MSI) from [Releases](https://github.com/rede97/tterm/releases/latest); it needs Windows 10 / 11 and the WebView2 runtime. An installed copy can check for updates in Settings → General, or check automatically on startup.
 
 ## Build from source
 
