@@ -611,7 +611,14 @@ export class TabManager {
     if (this.activeTabId === id) {
       if (wasSettingsOpen) {
         const tab = this.tabs.get(id);
-        if (tab) tab.show();
+        if (tab) {
+          tab.show();
+          // Settings was hiding this same active tab. Apply may have changed
+          // font metrics while it was hidden, so no tab switch occurs here;
+          // refit now or a full-screen TUI keeps its stale PTY size until the
+          // user manually resizes the window.
+          if (tab.needsResize) tab.fitDeferred();
+        }
       }
       return;
     }
