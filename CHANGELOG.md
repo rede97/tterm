@@ -1,3 +1,32 @@
+## v3.0.8
+
+Changes
+
+- **Custom terminal profiles** — Settings → Profile can create, edit and delete
+  user-defined local profiles with a name, command and optional working
+  directory. Profiles are stored in their own `terminal-profiles.json`, appear
+  in the new-tab menu, command palette and default-profile selector, and
+  override an imported Windows Terminal profile with the same name.
+- **Compact tab chrome** — tabs now size to their labels instead of sharing
+  the full bar. The drag spacer absorbs the remaining width with a protected
+  70px minimum and sits flush against the window controls.
+- **Font changes and native resizing stay in sync** — applying a font change
+  and returning through the current terminal tab now refits it immediately.
+  During a native resize, focus moves from the terminal textarea to the
+  active tab and returns only if that tab still owns focus when resizing
+  settles; active compositions and user-moved focus are left untouched.
+- **Terminal profile editor proportions** — the editor uses a wide,
+  input-dominant layout for long commands and directories. Profile rows and
+  the New Profile action use the same full-width item layout as existing
+  profile entries.
+
+Known limitations
+
+- **ARM64 in-app updates are not yet verified** — ARM64 installers remain
+  available on the Release page, but `latest.json` currently advertises only
+  x64 updater packages. ARM64 testing and updater manifest work are tracked
+  in issue #5.
+
 ## v3.0.7
 
 Changes
