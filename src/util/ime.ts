@@ -917,6 +917,11 @@ export function patchImeFreeze(
       document.removeEventListener("compositionend", onCompEnd, true);
       ta.removeEventListener("blur", onBlur);
       window.removeEventListener("blur", onWindowBlur);
+      // Hand the textarea's `style` back. The getter's closures reach the
+      // terminal, its renderer and the whole tab, and Blink keeps a focused
+      // textarea alive — without this a closed tab (and its xterm DOM,
+      // listeners and buffers) survives until something else takes focus.
+      Reflect.deleteProperty(ta, "style");
     },
   };
 }

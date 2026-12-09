@@ -187,6 +187,17 @@ describe("imefreeze geometry guards", () => {
     handle.dispose();
   });
 
+  it("dispose hands the textarea style back (no proxy left behind)", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    // The freeze installs an own `style` accessor that mints a Proxy per read.
+    expect(Object.getOwnPropertyDescriptor(fakeTa.el, "style")?.get).toBeTypeOf("function");
+    handle.dispose();
+    // Left in place, that getter keeps the terminal, its renderer and the
+    // whole tab alive through a still-focused textarea.
+    expect(Object.getOwnPropertyDescriptor(fakeTa.el, "style")).toBeUndefined();
+  });
+
   it("window blur outside composition is a no-op (freeze stays engaged)", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
