@@ -84,7 +84,7 @@ function injectIcons() {
 
   btnPark.title = "Park to tray — sessions keep running; restore from the tray icon";
   // Mask icon: the window "disappears" into the tray while sessions run on.
-  btnPark.appendChild(createElement(Drama, { stroke: "currentColor", width: 14, height: 14 }));
+  btnPark.appendChild(createElement(Drama, { stroke: "currentColor", width: 15, height: 15 }));
   btnMinimize.appendChild(createElement(Minus, { stroke: "currentColor", width: 14, height: 14 }));
   const icoMax = createElement(Square, { stroke: "currentColor", width: 14, height: 14 });
   icoMax.classList.add("ico-max");

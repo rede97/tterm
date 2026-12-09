@@ -1,8 +1,8 @@
-import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import Sortable from "sortablejs";
 import { esc } from "../core/common";
 import { configStore } from "../core/store";
+import { computeGrid } from "../terminal/fit";
 import { mustQuery } from "../ui/dom";
 import { createModal } from "../ui/modal";
 import {
@@ -86,7 +86,6 @@ export function showFontPickerDialog(onApply: (stack: string[]) => void): void {
   let selected: string[] = parseFontFamily(configStore.get("fontFamily"));
   let previewFont: string | null = null; // font selected for individual preview
   let previewTerminal: Terminal | null = null;
-  let previewFitAddon: FitAddon | null = null;
 
   // --- render lists ---
   const builtinList = mustQuery(overlay, "#fp-builtin");
@@ -95,6 +94,16 @@ export function showFontPickerDialog(onApply: (stack: string[]) => void): void {
   const searchInput = mustQuery<HTMLInputElement>(overlay, ".fp-search");
   const systemCount = mustQuery(overlay, ".fp-system-count");
   const previewContainer = mustQuery<HTMLElement>(overlay, "#fp-preview");
+
+  /** Size the preview terminal to its box — same fit as the main tabs. */
+  function fitPreview(): void {
+    const term = previewTerminal;
+    if (!term) return;
+    const grid = computeGrid(term, previewContainer);
+    if (grid && (term.cols !== grid.cols || term.rows !== grid.rows)) {
+      term.resize(grid.cols, grid.rows);
+    }
+  }
 
   function isInUse(family: string): boolean {
     return selected.some((s) => s.toLowerCase() === family.toLowerCase());
@@ -225,7 +234,7 @@ export function showFontPickerDialog(onApply: (stack: string[]) => void): void {
   });
 
   function updatePreview() {
-    if (!previewTerminal || !previewFitAddon) return;
+    if (!previewTerminal) return;
     if (previewFont) {
       previewTerminal.options.fontFamily = `'${previewFont}', monospace`;
     } else {
@@ -233,7 +242,7 @@ export function showFontPickerDialog(onApply: (stack: string[]) => void): void {
     }
 
     previewTerminal.reset();
-    previewFitAddon.fit();
+    fitPreview();
     previewTerminal.writeln(PREVIEW_CONTENT);
     previewTerminal.scrollToBottom();
   }
@@ -274,14 +283,11 @@ export function showFontPickerDialog(onApply: (stack: string[]) => void): void {
         brightWhite: "#ffffff",
       },
     });
-    const fitAddon = new FitAddon();
-    term.loadAddon(fitAddon);
     term.open(previewContainer);
-    fitAddon.fit();
+    previewTerminal = term;
+    fitPreview();
     term.writeln(PREVIEW_CONTENT);
     term.scrollToBottom();
-    previewTerminal = term;
-    previewFitAddon = fitAddon;
   }
 
   // --- buttons --- (Escape/backdrop also close, via createModal)

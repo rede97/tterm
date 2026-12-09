@@ -43,6 +43,12 @@ body {
   height: 32px;
   overflow: hidden;
   flex-shrink: 0;
+  position: relative;
+  z-index: 2; /* paint above the terminal container it overlaps */
+  /* Cover the top 5% of a cell of the terminal: fit() measures the container's
+     border box, so the grid may reach that far above the visible area — the
+     surplus hides behind the chrome instead of being clipped at the bottom. */
+  margin-bottom: calc(var(--tt-cell-h, 18px) * -0.05);
 }
 
 #tabs {
@@ -261,8 +267,32 @@ body {
 /* Quick actions + park-to-tray are one same-width group inside
    #window-controls, separated from the minimize/maximize/close cluster by a
    vertical divider. The group is more compact than the 46px window controls. */
-#btn-park-tray {
+
+/* Compact chrome icon buttons (30px): quick panel, park-to-tray and the dev
+   tools switch share ONE rule so they cannot drift apart. */
+.chrome-icon-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 30px;
+  height: 100%;
+  flex-shrink: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  /* Neutral until state applies: blue while shared, red dot while down. */
+  color: var(--tt-chrome-text);
+  cursor: pointer;
+}
+
+.chrome-icon-btn:hover {
+  background: var(--tt-chrome-hover);
+  color: var(--tt-accent);
+}
+
+.chrome-icon-btn svg {
+  display: block;
 }
 
 .win-divider {
@@ -275,27 +305,6 @@ body {
 }
 
 /* -- quick-status button + panel -- */
-
-/* Sits between the drag spacer and the window controls; the 1cm margin on
-   #window-controls keeps it visibly separated from minimize/maximize. */
-#quick-status {
-  position: relative;
-  display: flex;
-  /* Same width as the park-to-tray button (#btn-park-tray). */
-  width: 30px;
-  border: none;
-  outline: none;
-  background: transparent;
-  /* Neutral until state applies: blue while shared, red dot while down. */
-  color: var(--tt-chrome-text);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-#quick-status:hover {
-  background: var(--tt-chrome-hover);
-  color: var(--tt-accent);
-}
 
 #quick-status.disabled {
   opacity: 0.4;
@@ -1306,7 +1315,9 @@ body.tt-glass .ime-box {
   position: relative;
   overflow: clip; /* no scroll mechanism — see html,body note above */
   background: var(--term-bg);
-  padding: 2px;
+  /* Top padding is gone (the tab bar overlaps there instead); the 2px left /
+     right / bottom inset stays part of the chrome. */
+  padding: 0 2px 2px;
 }
 
 /* -- xterm.js internal sizing reset ---
@@ -1333,61 +1344,28 @@ body.tt-glass .ime-box {
   touch-action: none;
 }
 
-/* -- xterm built-in scrollbar (VS Code style, always visible) --- */
+/* -- xterm scrollbar ---
+   xterm 6 names the track `.xterm-scrollbar` and the thumb `.xterm-slider`
+   (the old `.scrollbar` / `.scra` / `.invisible` classes no longer exist), and
+   sizes both inline at its 14px default. Half of that is enough: it stays an
+   overlay on the right, auto-hiding exactly as xterm intends. */
 
-.terminal-instance .xterm .xterm-scrollable-element > .scrollbar {
-  width: 4px !important;
-  background: transparent;
-  border-radius: 2px;
-  transition: width 0.15s;
-  position: absolute;
-  right: 0;
-  z-index: 10;
-  pointer-events: auto;
+.terminal-instance .xterm .xterm-scrollable-element > .xterm-scrollbar.xterm-vertical,
+.fp-preview-terminal .xterm .xterm-scrollable-element > .xterm-scrollbar.xterm-vertical {
+  width: 7px !important;
 }
 
-.terminal-instance .xterm .xterm-scrollable-element > .scrollbar:hover {
-  width: 10px !important;
-}
-
-.terminal-instance .xterm .xterm-scrollable-element > .scrollbar > .scra {
-  background: rgba(255, 255, 255, 0.15) !important;
-  border-radius: 2px !important;
-  transition: background-color 0.15s;
-}
-
-.terminal-instance .xterm .xterm-scrollable-element > .scrollbar:hover > .scra {
-  background: rgba(255, 255, 255, 0.6) !important;
-}
-
-/* override xterm.js auto-hide: keep scrollbar always visible */
-.terminal-instance .xterm .xterm-scrollable-element > .invisible,
-.fp-preview-terminal .xterm .xterm-scrollable-element > .invisible {
-  opacity: 1 !important;
-  pointer-events: auto !important;
-}
-
-/* font picker preview terminal scrollbar */
-.fp-preview-terminal .xterm .xterm-scrollable-element > .scrollbar {
-  width: 4px !important;
-  background: transparent;
-  border-radius: 2px;
-  transition: width 0.15s;
-  position: absolute;
-  right: 0;
-  z-index: 10;
-  pointer-events: auto;
-}
-.fp-preview-terminal .xterm .xterm-scrollable-element > .scrollbar:hover {
-  width: 10px !important;
-}
-.fp-preview-terminal .xterm .xterm-scrollable-element > .scrollbar > .scra {
-  background: rgba(255, 255, 255, 0.15) !important;
-  border-radius: 2px !important;
-  transition: background-color 0.15s;
-}
-.fp-preview-terminal .xterm .xterm-scrollable-element > .scrollbar:hover > .scra {
-  background: rgba(255, 255, 255, 0.6) !important;
+.terminal-instance
+  .xterm
+  .xterm-scrollable-element
+  > .xterm-scrollbar.xterm-vertical
+  > .xterm-slider,
+.fp-preview-terminal
+  .xterm
+  .xterm-scrollable-element
+  > .xterm-scrollbar.xterm-vertical
+  > .xterm-slider {
+  width: 7px !important;
 }
 
 /* preview terminal: hide native scrollbar, enable xterm DOM scrollbar */
@@ -1459,7 +1437,6 @@ body.tt-glass .ime-box {
 }
 
 .terminal-instance .xterm .xterm-screen {
-  padding-right: 6px; /* safe space for overlay scrollbar */
   z-index: 0;
 }
 
@@ -3943,7 +3920,6 @@ body.zen-mode #tab-bar {
 #new-tab,
 #new-tab-menu-btn,
 .profile-item .item-icon,
-#quick-status,
 .win-btn,
 .tab-badge,
 .tab-close,

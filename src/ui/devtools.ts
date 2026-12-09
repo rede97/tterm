@@ -9,6 +9,7 @@
 // takes focus — the IME anchor chain and chrome popup hit-testing are untouched.
 
 import { invoke } from "@tauri-apps/api/core";
+import { createElement, Wrench } from "lucide";
 import { logCatch, swallow } from "../core/errorlog";
 import { html, render, toggle } from "./lit";
 import { dismissChromePopups, registerChromePopup } from "./popups";
@@ -45,27 +46,9 @@ function writeState(state: DevToolsState): void {
 }
 
 const CSS = `
-#${BTN_ID} {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 100%;
-  flex-shrink: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--tt-chrome-text);
-  font: 600 11px/1 var(--tt-mono);
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-#${BTN_ID}:hover { background: var(--tt-chrome-hover); color: var(--tt-text); }
-#${BTN_ID}[aria-expanded="true"] { color: var(--tt-accent); }
-
-/* Only what the kit does not already provide: the panel surface (same tokens
-   as the other chrome popups, glass included) and the fixed overlays. Rows,
-   labels, titles, toggles and the button are the app's own kit classes. */
+/* The DEV switch itself uses the app's shared .chrome-icon-btn rule; only what
+   the kit does not provide is injected here: the panel surface (same tokens as
+   the other chrome popups, glass included) and the fixed overlays. */
 .tt-dev-panel {
   position: fixed;
   z-index: 2000;
@@ -169,17 +152,21 @@ export function initDevTools(): void {
   style.textContent = CSS;
   document.head.appendChild(style);
 
-  // -- top-bar switch: sits after the drag spacer, outside #window-controls --
+  // -- top-bar switch: sits inside #window-controls ahead of the quick-panel
+  // (lightning) icon, with the same divider the other chrome groups use --
   const btn = document.createElement("button");
   btn.type = "button";
   btn.id = BTN_ID;
-  btn.textContent = "DEV";
+  btn.className = "chrome-icon-btn";
+  btn.appendChild(createElement(Wrench, { stroke: "currentColor", width: 15, height: 15 }));
   btn.title = "Dev tools (debug build only)";
   btn.setAttribute("aria-label", "Dev tools");
   btn.setAttribute("aria-expanded", "false");
   btn.setAttribute(OVERLAY_ATTR, "");
-  const spacer = document.getElementById("drag-spacer");
-  spacer?.after(btn);
+  const divider = document.createElement("span");
+  divider.className = "win-divider";
+  divider.setAttribute("aria-hidden", "true");
+  document.getElementById("quick-status")?.before(btn, divider);
 
   // -- panel --
   const panel = document.createElement("div");

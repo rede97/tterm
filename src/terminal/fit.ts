@@ -3,9 +3,13 @@
 // mutating anything. The caller applies the resize and its side effects
 // (scroll clamp, size hint); the terminal's onResize handler ships the new
 // size to the backend.
+//
+// Measures the terminal's own box (`container`, i.e. `terminal.element`'s
+// parent — the same box @xterm/addon-fit used) and floors both axes: no
+// hysteresis, so a 1px window change cannot leave the grid taller than the
+// box and push the last line out of view.
 
 import type { Terminal } from "@xterm/xterm";
-import { hysteresis } from "../util/hysteresis";
 import { cellDimensions } from "../util/xterm-internals";
 
 /**
@@ -21,15 +25,6 @@ export function computeGrid(
   if (!dims) return null;
   const charWidth = dims.width;
   const charHeight = dims.height;
-
-  const parent = container.parentElement;
-  if (!parent) return null;
-  const ps = getComputedStyle(parent);
-  const parentH = parseFloat(ps.height);
-  const parentW = parseFloat(ps.width);
-  if (!Number.isFinite(parentW) || !Number.isFinite(parentH) || parentW <= 0 || parentH <= 0) {
-    return null;
-  }
   if (
     !Number.isFinite(charWidth) ||
     !Number.isFinite(charHeight) ||
@@ -39,21 +34,30 @@ export function computeGrid(
     return null;
   }
 
+  // A hidden instance has no layout box (getComputedStyle reports the
+  // specified `height: 100%`, not a used value) — fall back to its parent so a
+  // background tab still gets a real grid for `request_pty`.
+  const box = container.clientHeight > 0 ? container : container.parentElement;
+  if (!box) return null;
+  const bs = getComputedStyle(box);
+  const boxH = parseFloat(bs.height);
+  const boxW = parseFloat(bs.width);
+  if (!Number.isFinite(boxW) || !Number.isFinite(boxH) || boxW <= 0 || boxH <= 0) {
+    return null;
+  }
+
   const termEl = terminal.element;
   if (!termEl) return null;
   const xs = getComputedStyle(termEl);
-  let padH = parseFloat(xs.paddingLeft) + parseFloat(xs.paddingRight);
-  // xterm-screen padding-right = scrollbar safe area
-  const scr = terminal.element?.querySelector(".xterm-screen");
-  if (scr) padH += parseFloat(getComputedStyle(scr).paddingRight) || 0;
+  const padH = parseFloat(xs.paddingLeft) + parseFloat(xs.paddingRight);
   const padV = parseFloat(xs.paddingTop) + parseFloat(xs.paddingBottom);
 
-  const floatCols = (parentW - padH) / charWidth;
-  const floatRows = (parentH - padV) / charHeight;
+  const floatCols = (boxW - padH) / charWidth;
+  const floatRows = (boxH - padV) / charHeight;
   if (!Number.isFinite(floatCols) || !Number.isFinite(floatRows)) return null;
 
   return {
-    cols: hysteresis(floatCols, terminal.cols, 0.8, 0.9),
-    rows: hysteresis(floatRows, terminal.rows, 0.98, 1.0),
+    cols: Math.max(2, Math.floor(floatCols)),
+    rows: Math.max(2, Math.floor(floatRows)),
   };
 }

@@ -3,7 +3,6 @@ import {
   readText as clipboardReadText,
   writeText as clipboardWriteText,
 } from "@tauri-apps/plugin-clipboard-manager";
-import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { IDisposable, Terminal } from "@xterm/xterm";
 import { logCatch, swallow } from "../core/errorlog";
@@ -40,7 +39,6 @@ import { createXterm } from "./xtermfactory";
 export class TerminalTab {
   id: string;
   terminal: Terminal;
-  fitAddon: FitAddon;
   searchAddon: SearchAddon;
   element: HTMLElement;
   tabElement!: HTMLElement;
@@ -122,7 +120,6 @@ export class TerminalTab {
       renderer: configStore.get("renderer"),
     });
     this.terminal = instance.terminal;
-    this.fitAddon = instance.fitAddon;
     this.searchAddon = instance.searchAddon;
 
     // OSC 9;4 progress reporting (build tasks etc.)
@@ -444,6 +441,10 @@ export class TerminalTab {
    * No dead zone, no oscillation just available space / char size.
    */
   fit(): { cols: number; rows: number } {
+    // Publish the measured cell height so CSS can size the tab-bar overlap
+    // (#tab-bar covers 5% of a cell of the terminal — see styles.css).
+    const cellH = cellDimensions(this.terminal)?.height;
+    if (cellH) document.documentElement.style.setProperty("--tt-cell-h", `${cellH}px`);
     const grid = computeGrid(this.terminal, this.element);
     if (!grid) return { cols: this.terminal.cols, rows: this.terminal.rows };
     const { cols, rows } = grid;

@@ -1,9 +1,11 @@
 // xterm instance construction — extracted from TerminalTab. Builds a Terminal
-// with the current config, loads the standard addons (fit/search/webgl),
-// wires clickable links, and opens it into its container. The caller keeps
-// the OSC handlers and lifecycle (they reference the tab's own state).
+// with the current config, loads the standard addons (search/webgl), wires
+// clickable links, and opens it into its container. The caller keeps the OSC
+// handlers and lifecycle (they reference the tab's own state).
+//
+// Grid fitting is NOT an addon here: `computeGrid` (./fit) measures the
+// terminal's own box and floors both axes.
 
-import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
@@ -13,7 +15,6 @@ import { shareLineState } from "./sharelines";
 
 export interface XtermInstance {
   terminal: Terminal;
-  fitAddon: FitAddon;
   searchAddon: SearchAddon;
 }
 
@@ -34,8 +35,6 @@ export function createXterm(container: HTMLElement, cfg: XtermConfig): XtermInst
     scrollback: cfg.scrollback,
     theme: findTheme(cfg.themeName).theme,
   });
-  const fitAddon = new FitAddon();
-  terminal.loadAddon(fitAddon);
   const searchAddon = new SearchAddon();
   terminal.loadAddon(searchAddon);
   // Clickable links: plain-click OSC 8 hyperlinks, Ctrl+click URLs.
@@ -45,5 +44,5 @@ export function createXterm(container: HTMLElement, cfg: XtermConfig): XtermInst
   // any output can arrive.
   shareLineState(terminal);
   terminal.open(container);
-  return { terminal, fitAddon, searchAddon };
+  return { terminal, searchAddon };
 }
