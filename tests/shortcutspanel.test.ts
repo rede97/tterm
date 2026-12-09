@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.resolve(null)) }));
 
-import { KEY_COMMANDS } from "../src/core/keymap";
+import { initKeymap, KEY_COMMANDS, resetKeymapForTests } from "../src/core/keymap";
 import { configStore } from "../src/core/store";
 import {
+  cancelShortcutsCapture,
   collectShortcutsSettings,
   createShortcutsPanel,
+  discardShortcutsPending,
+  hasShortcutsPending,
   refreshShortcutsPanel,
 } from "../src/settings/shortcuts";
 
@@ -129,5 +132,62 @@ describe("settings — Keyboard panel", () => {
     search.dispatchEvent(new Event("input", { bubbles: true }));
     expect(panel.querySelectorAll(".kb-row[data-command]")).toHaveLength(KEY_COMMANDS.length);
     expect(document.activeElement).toBe(search);
+  });
+});
+
+describe("settings — keybinding capture teardown", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    configStore.set({ keybindings: {} });
+  });
+
+  it("dismissing settings mid-capture resumes the global keymap", () => {
+    const fired = vi.fn();
+    initKeymap({ "workbench.action.quickOpen": fired });
+    const ctrlP = () =>
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "p", ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+    try {
+      const panel = createShortcutsPanel();
+      document.body.appendChild(panel);
+      chip(panel, "workbench.action.terminal.clear").click();
+      expect(panel.querySelector(".kb-capture")).toBeTruthy();
+
+      ctrlP(); // recording: the dispatcher is suspended
+      expect(fired).not.toHaveBeenCalled();
+
+      cancelShortcutsCapture(panel);
+      expect(panel.querySelector(".kb-capture")).toBeNull();
+
+      ctrlP(); // shortcuts must work again
+      expect(fired).toHaveBeenCalledTimes(1);
+    } finally {
+      resetKeymapForTests();
+    }
+  });
+});
+
+describe("settings — pending keybinding state", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    configStore.set({ keybindings: {} });
+    discardShortcutsPending();
+  });
+
+  it("reports pending edits and drops them on dismiss", () => {
+    const panel = createShortcutsPanel();
+    document.body.appendChild(panel);
+    expect(hasShortcutsPending()).toBe(false);
+
+    chip(panel, "workbench.action.terminal.clear").click();
+    const capture = panel.querySelector<HTMLInputElement>(".kb-capture")!;
+    pressKey(capture, { key: "l", ctrlKey: true });
+    pressKey(capture, { key: "Enter" });
+    expect(hasShortcutsPending()).toBe(true);
+
+    discardShortcutsPending();
+    expect(hasShortcutsPending()).toBe(false);
+    expect(collectShortcutsSettings(panel)).toEqual({});
   });
 });

@@ -17,6 +17,13 @@ export interface SshHost {
   [key: string]: string;
 }
 
+/** Config-wide SSH sections that must round-trip verbatim: the block before
+ *  the first `Host` line and pure `Host *` blocks. */
+export interface SshConfigGlobals {
+  globalPreSection: string;
+  wildcardSections: string[];
+}
+
 export interface LocalProfile {
   name: string;
   command: string;

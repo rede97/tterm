@@ -8,13 +8,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { buildFontFamily, defaultFontStack } from "../util/fontconfig";
 import { DEFAULT_THEME_NAME } from "../util/themes";
 import { logError, swallow } from "./errorlog";
-import type { LocalProfile, SerialPort, SshHost, VsInstallation } from "./types";
+import type { LocalProfile, SerialPort, SshConfigGlobals, SshHost, VsInstallation } from "./types";
 
 // ---- All config state in one interface ----
 
 export interface ConfigState {
   // External data (not persisted to config file)
   sshHosts: SshHost[];
+  sshConfigGlobals: SshConfigGlobals;
   localProfiles: LocalProfile[];
   vsInstalls: VsInstallation[];
   serialPorts: SerialPort[];
@@ -89,6 +90,14 @@ const isOrNull =
 
 const SCHEMA = {
   sshHosts: { default: [] as SshHost[], validate: isArray<SshHost> },
+  sshConfigGlobals: {
+    default: { globalPreSection: "", wildcardSections: [] } as SshConfigGlobals,
+    validate: (v: unknown): v is SshConfigGlobals =>
+      !!v &&
+      typeof v === "object" &&
+      typeof (v as SshConfigGlobals).globalPreSection === "string" &&
+      Array.isArray((v as SshConfigGlobals).wildcardSections),
+  },
   localProfiles: { default: [] as LocalProfile[], validate: isArray<LocalProfile> },
   vsInstalls: { default: [] as VsInstallation[], validate: isArray<VsInstallation> },
   serialPorts: { default: [] as SerialPort[], validate: isArray<SerialPort> },
@@ -133,6 +142,7 @@ const RUNTIME_KEYS = new Set<SchemaKey>([
   "serialPorts",
   "vsInstalls",
   "sshHosts",
+  "sshConfigGlobals",
   "localProfiles",
 ]);
 
@@ -160,6 +170,10 @@ export class ConfigStore {
   private _listeners = new Set<Listener>();
   private _saveTimer: ReturnType<typeof setTimeout> | null = null;
   private _pendingMerge: Record<string, unknown> | null = null;
+  /** Every write re-reads config.json and merges, so writes must not overlap
+   *  — two concurrent ones would drop each other's keys. */
+  private _writeChain: Promise<void> = Promise.resolve();
+  private _writeFailed = false;
 
   /** Read a single config value. */
   get<K extends keyof ConfigState>(key: K): ConfigState[K] {
@@ -203,6 +217,8 @@ export class ConfigStore {
         this._saveTimer = null;
       }
       this._pendingMerge = null;
+      // Let anything already in flight land before re-reading the disk.
+      await this._writeChain;
 
       // keybindings live in their OWN file (keybindings.json — VS Code
       // parity); everything else in config.json. Raw I/O only in Rust;
@@ -252,17 +268,12 @@ export class ConfigStore {
       if (isEmpty) {
         const defaults = this._persistableSnapshot();
         this._applyConfig(defaults);
-        await this._writeDisk(defaults);
+        await this._enqueueWrite(defaults);
       }
       if (migratedKb) {
-        await invoke("write_config_file", {
-          name: "keybindings",
-          content: JSON.stringify(migratedKb),
-        });
-        await invoke("write_config_file", {
-          name: "config",
-          content: JSON.stringify(configWithoutKb),
-        });
+        // Same serialized path as every other write: keybindings.json plus
+        // config.json without the migrated key.
+        await this._enqueueWrite({ keybindings: migratedKb, ...configWithoutKb });
       }
       this._state.loaded = true;
       // Notify ALL schema keys, not just the ones the file mentioned:
@@ -282,10 +293,26 @@ export class ConfigStore {
       clearTimeout(this._saveTimer);
       this._saveTimer = null;
     }
-    if (this._pendingMerge) {
-      this._writeDisk(this._pendingMerge);
-      this._pendingMerge = null;
+    const pending = this._pendingMerge;
+    this._pendingMerge = null;
+    if (pending) void this._enqueueWrite(pending);
+  }
+
+  /** Flush pending writes and resolve true only when every write since the
+   *  last call reached disk. Settings clears its dirty mark on true only — a
+   *  failed write must not look like a successful Apply. */
+  async persist(): Promise<boolean> {
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
     }
+    const pending = this._pendingMerge;
+    this._pendingMerge = null;
+    if (pending) await this._enqueueWrite(pending);
+    await this._writeChain;
+    const ok = !this._writeFailed;
+    this._writeFailed = false;
+    return ok;
   }
 
   // ---- Internal helpers ----
@@ -305,14 +332,27 @@ export class ConfigStore {
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => {
       this._saveTimer = null;
-      if (this._pendingMerge) {
-        this._writeDisk(this._pendingMerge);
-        this._pendingMerge = null;
-      }
+      const pending = this._pendingMerge;
+      this._pendingMerge = null;
+      if (pending) void this._enqueueWrite(pending);
     }, 300);
   }
 
-  private async _writeDisk(data: Record<string, unknown>): Promise<void> {
+  /** Queue one write behind the others (see `_writeChain`). */
+  private _enqueueWrite(data: Record<string, unknown>): Promise<void> {
+    const job = this._writeChain.then(async () => {
+      if (!(await this._writeDisk(data))) this._writeFailed = true;
+    });
+    this._writeChain = job.catch(() => {
+      this._writeFailed = true;
+    });
+    return job;
+  }
+
+  /** Write one merged batch. Returns false when nothing reached disk: a read
+   *  or parse failure must never be treated as an empty file — writing `rest`
+   *  alone would drop every other key from config.json. */
+  private async _writeDisk(data: Record<string, unknown>): Promise<boolean> {
     try {
       const { keybindings, ...rest } = data;
       const jobs: Promise<unknown>[] = [];
@@ -325,14 +365,15 @@ export class ConfigStore {
         );
       }
       if (Object.keys(rest).length > 0) {
-        // Merge with existing on-disk config before writing
-        let existing: Record<string, unknown> = {};
-        try {
-          const raw = await invoke<string>("read_config_file", { name: "config" });
-          existing = JSON.parse(raw);
-        } catch {
-          swallow(); // first write or read error — start fresh
+        // Merge with existing on-disk config before writing. read_config_file
+        // answers "{}" for a missing file, so a throw or unparsable JSON here
+        // is a real failure — abort instead of clobbering the file.
+        const raw = await invoke<string>("read_config_file", { name: "config" });
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("config.json is not a JSON object");
         }
+        const existing = parsed as Record<string, unknown>;
         // keybindings never lands in config.json, even if a stale copy
         // survived the migration (hand-edited file).
         delete existing.keybindings;
@@ -345,8 +386,10 @@ export class ConfigStore {
         );
       }
       await Promise.all(jobs);
+      return true;
     } catch (e) {
       logError("config.write", e);
+      return false;
     }
   }
 

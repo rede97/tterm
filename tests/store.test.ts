@@ -316,3 +316,86 @@ describe("ConfigStore — flush & debounce", () => {
     expect(write).toBeUndefined();
   });
 });
+
+describe("ConfigStore — persist & write safety", () => {
+  beforeEach(async () => {
+    vi.useRealTimers();
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "read_config_file" ? Promise.resolve("{}") : Promise.resolve(null),
+    );
+    // Drain anything a previous describe left pending, and clear the
+    // failure flag so each case starts clean.
+    configStore.flush();
+    await configStore.persist();
+    invokeMock.mockClear();
+  });
+
+  it("persist() resolves true once the pending write reached disk", async () => {
+    const writes: { name?: string; content?: string }[] = [];
+    invokeMock.mockImplementation((cmd: string, args?: { name?: string; content?: string }) => {
+      if (cmd === "read_config_file") return Promise.resolve("{}");
+      if (cmd === "write_config_file") {
+        writes.push(args ?? {});
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(null);
+    });
+    configStore.set({ fontSize: 21 });
+    expect(await configStore.persist()).toBe(true);
+    expect(writes.some((w) => JSON.parse(w.content ?? "{}").fontSize === 21)).toBe(true);
+  });
+
+  it("a failed config read aborts the write instead of clobbering the file", async () => {
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "read_config_file" ? Promise.reject(new Error("disk gone")) : Promise.resolve(null),
+    );
+    configStore.set({ fontSize: 23 });
+    expect(await configStore.persist()).toBe(false);
+    expect(invokeMock.mock.calls.filter((c) => c[0] === "write_config_file")).toHaveLength(0);
+  });
+
+  it("unparsable config.json aborts the write", async () => {
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "read_config_file" ? Promise.resolve("{ not json") : Promise.resolve(null),
+    );
+    configStore.set({ fontSize: 24 });
+    expect(await configStore.persist()).toBe(false);
+    expect(invokeMock.mock.calls.filter((c) => c[0] === "write_config_file")).toHaveLength(0);
+  });
+
+  it("overlapping writes are serialized — the second merges with the first", async () => {
+    vi.useFakeTimers();
+    try {
+      let disk: Record<string, unknown> = {};
+      invokeMock.mockImplementation(
+        async (cmd: string, args?: { name?: string; content?: string }) => {
+          if (cmd === "read_config_file") {
+            // Slow read: without serialization both writes read the same empty
+            // snapshot and the second one drops the first's keys. Fake
+            // timers keep the delay deterministic.
+            const { promise, resolve } = Promise.withResolvers<void>();
+            setTimeout(resolve, 5);
+            await promise;
+            return JSON.stringify(args?.name === "keybindings" ? {} : disk);
+          }
+          if (cmd === "write_config_file") {
+            if (args?.name === "config") disk = JSON.parse(args.content ?? "{}");
+            return null;
+          }
+          return null;
+        },
+      );
+      configStore.set({ fontSize: 25 });
+      configStore.flush();
+      configStore.set({ scrollback: 12345 });
+      configStore.flush();
+      const job = configStore.persist();
+      await vi.advanceTimersByTimeAsync(50);
+      expect(await job).toBe(true);
+      expect(disk).toMatchObject({ fontSize: 25, scrollback: 12345 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

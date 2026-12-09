@@ -11,7 +11,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Copy, createElement } from "lucide";
 import Sortable from "sortablejs";
-import { generateSshConfig, loadSshHosts } from "../config/ssh-config";
+import { generateSshConfig, loadSshConfig } from "../config/ssh-config";
 import { hostProp } from "../core/common";
 import { logCatch, logError } from "../core/errorlog";
 import { type ConfigState, configStore } from "../core/store";
@@ -119,6 +119,23 @@ export function resetSshConfigDirty(): void {
   sshConfigDirty = false;
 }
 
+/// Settings dismissed: unsaved host edits go away with the page (the same
+/// fate the DOM-only panels already had), so the working copy is reloaded
+/// from disk. Throws when the file cannot be read — the dirty flag then
+/// stays, and the next Apply refuses to write a half-known state.
+export async function discardSshPending(): Promise<void> {
+  if (!sshConfigDirty) return;
+  const doc = await loadSshConfig();
+  configStore.set({
+    sshHosts: doc.hosts,
+    sshConfigGlobals: {
+      globalPreSection: doc.globalPreSection,
+      wildcardSections: doc.wildcardSections,
+    },
+  });
+  sshConfigDirty = false;
+}
+
 function setSshConfigDirty(dirty: boolean, from: HTMLElement): void {
   if (sshConfigDirty === dirty) return;
   sshConfigDirty = dirty;
@@ -195,10 +212,21 @@ function sshTemplate(panel: HTMLElement) {
             class="tt-btn tt-btn-ghost"
             id="set-reload-ssh"
             @click=${async () => {
-              const reloaded = await loadSshHosts();
-              configStore.set({ sshHosts: reloaded });
-              setSshConfigDirty(false, panel); // working copy matches the file
-              renderSshPanel(panel);
+              try {
+                const doc = await loadSshConfig();
+                configStore.set({
+                  sshHosts: doc.hosts,
+                  sshConfigGlobals: {
+                    globalPreSection: doc.globalPreSection,
+                    wildcardSections: doc.wildcardSections,
+                  },
+                });
+                setSshConfigDirty(false, panel); // working copy matches the file
+                renderSshPanel(panel);
+              } catch (e) {
+                // An unreadable config must not look like an empty one.
+                showToast(`Failed to read SSH config: ${e}`, "error");
+              }
             }}
           >Reload from disk</button>
           <button
@@ -421,10 +449,25 @@ function saveHost(panel: HTMLElement) {
 /// separate Save anymore. Throws on failure: the shell reports and the
 /// dirty flag stays set.
 export async function saveSshConfigToDisk(from: HTMLElement): Promise<void> {
-  const content = generateSshConfig(configStore.get("sshHosts"));
+  const content = generateSshConfig({
+    hosts: configStore.get("sshHosts"),
+    ...configStore.get("sshConfigGlobals"),
+  });
   await invoke<string>("ssh_save_config", { content });
-  const hosts = await loadSshHosts();
-  configStore.set({ sshHosts: hosts });
+  try {
+    const doc = await loadSshConfig();
+    configStore.set({
+      sshHosts: doc.hosts,
+      sshConfigGlobals: {
+        globalPreSection: doc.globalPreSection,
+        wildcardSections: doc.wildcardSections,
+      },
+    });
+  } catch (e) {
+    // The write landed; only the refresh failed. Keep the dirty flag so the
+    // next Apply re-reads before writing again.
+    throw new Error(`config written, but re-reading it failed: ${String(e)}`);
+  }
   setSshConfigDirty(false, from); // written to disk
   const panel = from.querySelector<HTMLElement>('.settings-panel-content[data-panel="ssh"]');
   if (panel?.isConnected) renderSshPanel(panel);

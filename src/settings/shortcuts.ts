@@ -274,6 +274,28 @@ export function refreshShortcutsPanel(root: HTMLElement): void {
   renderPanel(panel);
 }
 
+/** Settings dismissed while a capture is open: resume the global dispatcher.
+ *  Without this the keymap stays suspended and every shortcut in the app is
+ *  dead until the next capture. */
+export function cancelShortcutsCapture(root: HTMLElement): void {
+  const selector = '.settings-panel-content[data-panel="keyboard"]';
+  const panel = root.matches(selector) ? root : root.querySelector<HTMLElement>(selector);
+  if (!panel) return;
+  if (endCapture(panel, false)) renderPanel(panel);
+}
+
+/** True when the panel holds keybinding edits that are not on disk yet. */
+export function hasShortcutsPending(): boolean {
+  if (!_pending) return false;
+  return JSON.stringify(_pending) !== JSON.stringify(configStore.get("keybindings"));
+}
+
+/** Settings dismissed: unsaved keybinding edits go away with the page, the
+ *  same way DOM-only panel edits already did. */
+export function discardShortcutsPending(): void {
+  _pending = null;
+}
+
 export function collectShortcutsSettings(_root: HTMLElement): Partial<ConfigState> {
   if (!_pending) return {};
   const changed = JSON.stringify(_pending) !== JSON.stringify(configStore.get("keybindings"));

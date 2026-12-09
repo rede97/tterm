@@ -2,6 +2,7 @@
 // Delegates panel content to settings-*.ts modules.
 
 import { loadAllWtData } from "../config/wt-profiles";
+import { logCatch } from "../core/errorlog";
 import { configStore } from "../core/store";
 import { el } from "../ui/dom";
 import { attachOverlayScrollbar } from "../ui/overlay-scroll";
@@ -16,10 +17,18 @@ import {
 import { collectGeneralSettings, createGeneralPanel, refreshGeneralPanel } from "./general";
 import { collectProfileSettings, createProfilePanel, refreshProfilePanel } from "./profile";
 import { collectSerialSettings, createSerialPanel, refreshSerialPanel } from "./serial";
-import { collectShortcutsSettings, createShortcutsPanel, refreshShortcutsPanel } from "./shortcuts";
+import {
+  cancelShortcutsCapture,
+  collectShortcutsSettings,
+  createShortcutsPanel,
+  discardShortcutsPending,
+  hasShortcutsPending,
+  refreshShortcutsPanel,
+} from "./shortcuts";
 import {
   collectSshSettings,
   createSshPanel,
+  discardSshPending,
   isSshConfigDirty,
   refreshSshPanel,
   saveSshConfigToDisk,
@@ -106,7 +115,9 @@ export function createSettingsContent(): HTMLElement {
   const footer = document.createElement("div");
   footer.className = "settings-footer";
 
-  let appDirty = false;
+  // Pending edits can outlive a DOM rebuild (module state), so a fresh page
+  // must start from the real pending state, not from "clean".
+  let appDirty = hasShortcutsPending();
   let sshDirty = isSshConfigDirty();
   const dirtyHint = document.createElement("span");
   dirtyHint.id = "dirty-hint";
@@ -164,6 +175,15 @@ export function createSettingsContent(): HTMLElement {
         showToast(`Failed to write SSH config: ${String(err)}`, "error");
       }
     }
+    // Only a write that actually reached disk clears the dirty mark — memory
+    // keeps the edits, so a failed save must stay retryable.
+    if (!(await configStore.persist())) {
+      showToast("Failed to save settings to disk", "error");
+      appDirty = true;
+      sshDirty = isSshConfigDirty();
+      syncDirty();
+      return;
+    }
     appDirty = false;
     sshDirty = isSshConfigDirty();
     syncDirty();
@@ -189,7 +209,19 @@ export function createSettingsContent(): HTMLElement {
 
   // Overlay scrollbar on the shared scrollport (Q8b): a classic bar would
   // squeeze the 148px control column when content overflows.
-  attachOverlayScrollbar(scroll);
+  const detachScrollbar = attachOverlayScrollbar(scroll);
+  // SettingsShell dispatches this right before it removes the page on
+  // dismiss — the ResizeObserver, the scroll listener and a suspended
+  // keybinding capture would otherwise outlive the DOM they belong to.
+  root.addEventListener("tterm-settings-dispose", () => {
+    detachScrollbar();
+    cancelShortcutsCapture(root);
+    // Dismiss drops EVERY pending edit, module state included — the DOM-only
+    // panels already lost theirs with the page. Suspend (tab switch) keeps
+    // the page and its edits.
+    discardShortcutsPending();
+    void discardSshPending().catch(logCatch("ssh.discardPending"));
+  });
 
   // Sidebar navigation — always set display:block/none (clearing to "" left
   // flex height ambiguous in WebView2 and could clip Profile to empty).
