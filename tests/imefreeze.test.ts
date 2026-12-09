@@ -107,8 +107,8 @@ describe("imefreeze geometry guards", () => {
     compositionStart();
     fakeTa.el.style.left = "999px";
     fakeTa.el.style.top = "999px";
-    expect(fakeTa.style.left).toBe("48px");
-    expect(fakeTa.style.top).toBe("456px");
+    expect(fakeTa.style.left).toBe("8px");
+    expect(fakeTa.style.top).toBe("576px");
     handle.dispose();
   });
 
@@ -123,8 +123,8 @@ describe("imefreeze geometry guards", () => {
     handle.refresh();
     fakeTa.el.style.left = "999px";
     fakeTa.el.style.top = "999px";
-    expect(fakeTa.style.left).toBe("48px");
-    expect(fakeTa.style.top).toBe("456px");
+    expect(fakeTa.style.left).toBe("8px");
+    expect(fakeTa.style.top).toBe("576px");
     handle.dispose();
   });
 
@@ -226,13 +226,13 @@ describe("imefreeze geometry guards", () => {
     fakeTa.el.style.left = "999px";
     fakeTa.el.style.top = "999px";
     expect(anchorCellMock).not.toHaveBeenCalled();
-    expect(fakeTa.style.left).toBe("48px");
-    expect(fakeTa.style.top).toBe("456px"); // 600 - 16 - 8 - 120
+    expect(fakeTa.style.left).toBe("8px");
+    expect(fakeTa.style.top).toBe("576px"); // 600 - 16 - 8
 
     Object.defineProperty(element, "clientHeight", { value: 400 });
     vi.advanceTimersByTime(250);
     expect(anchorCellMock).not.toHaveBeenCalled();
-    expect(fakeTa.style.top).toBe("256px"); // 400 - 16 - 8 - 120
+    expect(fakeTa.style.top).toBe("376px"); // 400 - 16 - 8
     handle.dispose();
   });
 

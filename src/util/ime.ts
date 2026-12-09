@@ -696,12 +696,12 @@ export function patchImeFreeze(
   // (compositor-level, not a DOM scroll, so clip can't block it). Keeping the
   // caret clear of the right edge removes the trigger.
   //
-  // Keep the whole native candidate window and its decoration inside the
-  // application: WeType's shadow extends beyond the candidate rectangle.
-  const SAFE_LEFT = 48;
-  const SAFE_TOP = 40;
-  const SAFE_RIGHT = 240;
-  const SAFE_BOTTOM = 120;
+  // The BOTTOM edge is deliberately NOT clamped: the candidate window is a
+  // top-level OS window and can draw below the app window. Clamping it upward
+  // placed it right on top of the floating composition mirror whenever the
+  // cursor sat on the bottom row. Native resize desync is handled separately
+  // by the resize focus handoff, not by offsetting the caret.
+  const SAFE_RIGHT = 220; // typical single-row candidate window width
   const pinnedPos = (): { x: number; y: number } | null => {
     if (element.clientWidth <= 0 || element.clientHeight <= 0) return null;
     const dims = cellDimensions(terminal);
@@ -711,12 +711,7 @@ export function patchImeFreeze(
       dims?.width ?? 0,
       dims?.height ?? 0,
     );
-    return origin
-      ? {
-          x: Math.max(SAFE_LEFT, origin.x),
-          y: Math.max(SAFE_TOP, origin.y - SAFE_BOTTOM),
-        }
-      : null;
+    return origin ? { x: origin.x, y: origin.y } : null;
   };
   const pxPos = (): { x: number; y: number } | null => {
     // Hidden tab / layout churn: skip the tick. A 0 measurement must not
@@ -732,11 +727,11 @@ export function patchImeFreeze(
     // A hidden-cursor TUI with no trustworthy fake caret must not fall back
     // to a transient hardware (0,0) during an OMP resize redraw.
     if (hidden && anchor.why === "fallback") return pinnedPos();
-    const maxX = Math.max(SAFE_LEFT, element.clientWidth - cellDims.width - SAFE_RIGHT);
-    const maxY = Math.max(SAFE_TOP, element.clientHeight - cellDims.height - SAFE_BOTTOM);
+    const maxX = Math.max(0, element.clientWidth - cellDims.width - SAFE_RIGHT);
+    const maxY = Math.max(0, element.clientHeight - cellDims.height);
     return {
-      x: Math.max(SAFE_LEFT, Math.min(anchor.anchor.x * cellDims.width, maxX)),
-      y: Math.max(SAFE_TOP, Math.min(anchor.anchor.y * cellDims.height, maxY)),
+      x: Math.max(0, Math.min(anchor.anchor.x * cellDims.width, maxX)),
+      y: Math.max(0, Math.min(anchor.anchor.y * cellDims.height, maxY)),
     };
   };
 
