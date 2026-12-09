@@ -24,6 +24,20 @@
 
 :root,
 body[data-skin="cursor"] {
+  /* Compact chrome buttons (#new-tab, ▾, quick, park, dev) share one width. */
+  --tt-chrome-compact-w: 30px;
+
+  /* ---- Chrome stacking ladder ----
+     popups < panels < menus < modal overlays < portaled menus < toasts. */
+  --tt-z-popup: 100;
+  --tt-z-panel: 110;
+  --tt-z-menu: 200;
+  --tt-z-flyout: 210;
+  --tt-z-overlay: 1000;
+  --tt-z-overlay-stacked: 1100;
+  --tt-z-select: 1200;
+  --tt-z-toast: 1300;
+
   /* ---- Surfaces ---- */
   --tt-page: #0f0f0f;
   --tt-sidebar: #141414;

@@ -215,6 +215,12 @@ colorItemWrap.appendChild(colorSub);
 function openColorSub(focusFirst = false) {
   colorSub.classList.add("open");
   colorSub.style.display = "";
+  // The parent menu is clamped to the viewport, its flyout was not: flip to
+  // the left when the swatches would land outside the window.
+  colorSub.classList.toggle(
+    "open-left",
+    colorSub.getBoundingClientRect().right > window.innerWidth - 4,
+  );
   colorItem.setAttribute("aria-expanded", "true");
   if (focusFirst) menuItems(colorSub)[0]?.focus();
 }
