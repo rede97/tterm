@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { createElement, Folder, FolderOpen, Trash2 } from "lucide";
 import { logCatch } from "../core/errorlog";
 import { configStore } from "../core/store";
+import { confirmDialog } from "../ui/confirm";
 import { placeMenuBelow } from "../ui/place-menu";
 import { dismissChromePopups, registerChromePopup } from "../ui/popups";
 
@@ -132,7 +133,15 @@ export function showDirectoryMenu(anchor: HTMLElement): void {
     col.appendChild(sep2);
     col.appendChild(
       mkItem(Trash2, "Clear history", () => {
-        configStore.set({ recentDirectories: [] });
+        const count = recent.length;
+        void confirmDialog({
+          title: "Clear recent folders?",
+          message: `Remove all ${count} recent ${count === 1 ? "folder" : "folders"} from this menu? This cannot be undone.`,
+          okLabel: "Clear",
+          danger: true,
+        }).then((confirmed) => {
+          if (confirmed) configStore.set({ recentDirectories: [] });
+        });
       }),
     );
   }
