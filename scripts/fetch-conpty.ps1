@@ -52,7 +52,8 @@ if (-not ((Test-Hash $dll $expectedDllHash) -and (Test-Hash $console $expectedCo
     $archive = "$tempRoot.zip"
     try {
         Invoke-WebRequest -UseBasicParsing $source -OutFile $archive
-        Expand-Archive $archive $tempRoot
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $tempRoot)
         $downloadedDll = Join-Path $tempRoot "runtimes/$rid/native/conpty.dll"
         $downloadedConsole = Join-Path $tempRoot "build/native/runtimes/$Architecture/OpenConsole.exe"
         if (-not (Test-Hash $downloadedDll $expectedDllHash)) {
