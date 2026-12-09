@@ -143,6 +143,7 @@ export class TerminalTab {
         // the active tab, like switching tabs does. Later events only
         // extend the settle window; the restore below owns the handoff.
         this._resizeFocusPending = true;
+        this._imeFreeze?.suspend();
         textarea.dispatchEvent(new CompositionEvent("compositionend", { data: "" }));
         textarea.blur();
         this.tabElement.focus();
@@ -152,7 +153,7 @@ export class TerminalTab {
         this._imeResizeTimer = undefined;
         const owned = this._resizeFocusPending;
         this._resizeFocusPending = false;
-        if (this._destroyed || this.element.style.display === "none") return;
+        if (this._destroyed) return;
         const textarea = this.terminal.textarea;
         if (owned && textarea && !this.imeBox.isComposing) {
           // Restore only while focus still belongs to this tab: clicking an
@@ -160,7 +161,13 @@ export class TerminalTab {
           // resize must not have its focus stolen back.
           if (document.activeElement === this.tabElement) this.terminal.focus();
         }
-        this._imeFreeze?.refresh();
+        // Republish only after the grid settled and this tab may own the
+        // native input again; a hidden/background tab keeps detecting its
+        // caret without handing coordinates to Windows.
+        if (this.element.style.display !== "none") {
+          this._imeFreeze?.resume();
+          this._imeFreeze?.refresh();
+        }
         this.imeBox.refreshAnchor();
       }, 300);
       this.syncBackendSize();

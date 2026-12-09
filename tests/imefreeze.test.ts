@@ -26,6 +26,7 @@ import { IME, patchImeFreeze } from "../src/util/ime";
 // Fake textarea: real EventTarget (composition events) + plain style bag.
 const fakeTa = (() => {
   const el = document.createElement("div");
+  el.tabIndex = -1;
   const style: Record<string, string> = {};
   Object.defineProperty(el, "style", { get: () => style, configurable: true });
   return { el, style };
@@ -53,6 +54,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   for (const k of Object.keys(fakeTa.style)) delete fakeTa.style[k];
   document.body.appendChild(fakeTa.el);
+  // Native publishing requires a focused textarea in the foreground window.
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  fakeTa.el.focus();
   cellDimensionsMock.mockReturnValue({ width: 8, height: 16 });
   // The freeze consumes both the anchor and its confidence, so fallback
   // cases can be tested without a real xterm buffer.
@@ -203,18 +207,46 @@ describe("imefreeze geometry guards", () => {
     expect(fakeTa.style.left).toBe("42px");
     handle.dispose();
   });
-  it("window blur (OS defocus) clears the freeze immediately, without the defer tick", () => {
+  it("window blur stops publishing detected coordinates to the native textarea", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
     compositionStart();
     fakeTa.el.style.left = "999px";
     expect(fakeTa.style.left).toBe("80px");
-    // WebView2 may never deliver the textarea's blur on OS defocus with a
-    // live TSF composition — the window-level signal must clear at once so
-    // the 200ms re-anchor pump cannot write into a background window.
+    // Another window now owns the single Windows/TSF foreground context.
     window.dispatchEvent(new FocusEvent("blur"));
     fakeTa.el.style.left = "42px";
-    expect(fakeTa.style.left).toBe("42px");
+    expect(fakeTa.style.left).toBe("80px");
+    handle.dispose();
+  });
+
+  it("republishes the current anchor after the window regains foreground", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    window.dispatchEvent(new FocusEvent("blur"));
+    anchorCellMock.mockReturnValue({ x: 3, y: 2 });
+    window.dispatchEvent(new FocusEvent("focus"));
+    fakeTa.el.style.left = "999px";
+    expect(fakeTa.style.left).toBe("24px");
+    expect(fakeTa.style.top).toBe("32px");
+    handle.dispose();
+  });
+
+  it("suspends native publishing during resize and resumes from the current anchor", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    handle.suspend();
+    anchorCellMock.mockReturnValue({ x: 20, y: 30 });
+    handle.refresh();
+    fakeTa.el.style.left = "999px";
+    expect(fakeTa.style.left).toBe("80px");
+
+    handle.resume();
+    fakeTa.el.style.left = "999px";
+    expect(fakeTa.style.left).toBe("160px");
+    expect(fakeTa.style.top).toBe("480px");
     handle.dispose();
   });
 
@@ -260,13 +292,14 @@ describe("imefreeze geometry guards", () => {
     expect(Object.getOwnPropertyDescriptor(fakeTa.el, "style")).toBeUndefined();
   });
 
-  it("window blur outside composition is a no-op (freeze stays engaged)", () => {
+  it("window blur before composition keeps native publishing stopped", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
     window.dispatchEvent(new FocusEvent("blur"));
     compositionStart();
     fakeTa.el.style.left = "999px";
-    expect(fakeTa.style.left).toBe("80px");
+    // Internal anchor detection still runs; Windows receives nothing.
+    expect(fakeTa.style.left).toBeUndefined();
     handle.dispose();
   });
 });

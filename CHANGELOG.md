@@ -1,3 +1,33 @@
+## v3.0.9
+
+Changes
+
+- **Fixed-width terminal tabs** — every terminal tab is a fixed 180px element
+  while the tab strip still grows with the number of tabs and stays packed to
+  the left. Long labels truncate; the tooltip carries the full title.
+- **Larger drag area** — the elastic drag spacer now keeps a protected 140px
+  minimum beside the window controls, including while the tab strip overflows.
+- **Original IME caret positioning** — the hidden textarea again uses the
+  original cursor / fake-caret anchor and Pinned bottom-left origin, with only
+  the original right-edge guard. The composition mirror keeps its single
+  original positioning path.
+- **Multi-window IME ownership** — native textarea coordinates are published
+  only while the window is foreground, its textarea owns focus, the tab is
+  visible and no resize handoff is in flight. Background or desynchronized
+  windows keep detecting their local caret without handing it to Windows;
+  ownership recovery recalculates the current anchor before publishing.
+- **Real two-window IME coverage** — a regression starts a second TTerm
+  process, moves and resizes it in a separate screen area, then verifies the
+  foreground WeType candidate window does not adopt the background window's
+  coordinates.
+
+Known limitations
+
+- **ARM64 in-app updates are not yet verified** — ARM64 installers remain
+  available on the Release page, but `latest.json` currently advertises only
+  x64 updater packages. ARM64 testing and updater manifest work are tracked
+  in issue #5.
+
 ## v3.0.8
 
 Changes

@@ -672,6 +672,10 @@ export class ImeBox {
 export interface FreezeHandle {
   dispose(): void;
   refresh(): void;
+  /** Stop handing detected coordinates to WebView2/TSF during a desync. */
+  suspend(): void;
+  /** Recalculate, then resume native coordinate publishing. */
+  resume(): void;
 }
 
 export function patchImeFreeze(
@@ -686,7 +690,7 @@ export function patchImeFreeze(
   // xterm.open() runs synchronously before this is called, so the textarea
   // already exists; if not, there is nothing to freeze.
   const ta = terminalTextarea(terminal);
-  if (!ta) return { dispose() {}, refresh() {} };
+  if (!ta) return { dispose() {}, refresh() {}, suspend() {}, resume() {} };
 
   // Filtered cursor position in pixels, relative to the terminal element.
   // Right edge clamped into a safe area: if the frozen textarea sits at the
@@ -712,6 +716,23 @@ export function patchImeFreeze(
       dims?.height ?? 0,
     );
     return origin ? { x: origin.x, y: origin.y } : null;
+  };
+  // Native textarea coordinates are an OUTPUT to WebView2/TSF, not internal
+  // state. A background or desynced TTerm process keeps detecting its caret,
+  // but must not hand that position to Windows: the OS has one foreground
+  // TSF context shared by every TTerm window.
+  let foreground = true;
+  let suspended = false;
+  const ownsNativeInput = (): boolean =>
+    foreground &&
+    document.hasFocus() &&
+    document.activeElement === ta &&
+    !suspended &&
+    element.style.display !== "none";
+  const publishFrozen = (): void => {
+    if (left === null || top === null || !ownsNativeInput()) return;
+    origStyle.left = `${left}px`;
+    origStyle.top = `${top}px`;
   };
   const pxPos = (): { x: number; y: number } | null => {
     // Hidden tab / layout churn: skip the tick. A 0 measurement must not
@@ -745,6 +766,10 @@ export function patchImeFreeze(
       // implementations that rely on private fields (happy-dom throws
       // "Cannot read private member"; real WebView2 tolerates it). Setting
       // straight on the target is the same operation without the hazard.
+      // Background window / desynced resize: detect the request but do not
+      // hand the coordinate to WebView2/TSF. The next owned tick republishes
+      // from the current anchor, so stale values are never replayed.
+      if (!ownsNativeInput() && (prop === "left" || prop === "top")) return true;
       if (left !== null && top !== null) {
         if (prop === "left") {
           return Reflect.set(target, prop, `${left}px`);
@@ -796,8 +821,19 @@ export function patchImeFreeze(
     if (!p) return;
     left = p.x;
     top = p.y;
-    origStyle.left = `${p.x}px`;
-    origStyle.top = `${p.y}px`;
+    publishFrozen();
+  };
+
+  // Windows owns one TSF foreground context. A background TTerm process keeps
+  // detecting its own caret without publishing it; resume recalculates from
+  // the current anchor instead of replaying stale coordinates.
+  const suspend = () => {
+    suspended = true;
+  };
+  const resume = () => {
+    if (!suspended) return;
+    suspended = false;
+    refresh();
   };
 
   let blurClearTimer: number | null = null;
@@ -835,6 +871,7 @@ export function patchImeFreeze(
     if (p) {
       left = p.x;
       top = p.y;
+      publishFrozen();
     }
     // Auto has no periodic re-anchor. Active-tab resize may explicitly call
     // refresh() once after a render; OMP can transiently clear the fake caret
@@ -873,9 +910,18 @@ export function patchImeFreeze(
   // unambiguous: IME candidate windows are non-activating top-levels, so
   // unlike textarea blur this clears immediately, with no defer tick.
   const onWindowBlur = () => {
-    if (left !== null || top !== null) clearFreeze();
+    // Another window now owns the single Windows/TSF foreground context.
+    // Keep detecting and freezing the local anchor; only stop publishing it.
+    foreground = false;
+  };
+  const onWindowFocus = () => {
+    foreground = true;
+    // Re-enter through the normal focus path so the textarea becomes the
+    // native owner before any coordinate is republished.
+    if (document.activeElement === ta) refresh();
   };
   window.addEventListener("blur", onWindowBlur);
+  window.addEventListener("focus", onWindowFocus);
 
   return {
     dispose() {
@@ -888,6 +934,7 @@ export function patchImeFreeze(
       document.removeEventListener("compositionend", onCompEnd, true);
       ta.removeEventListener("blur", onBlur);
       window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
       // Hand the textarea's `style` back. The getter's closures reach the
       // terminal, its renderer and the whole tab, and Blink keeps a focused
       // textarea alive — without this a closed tab (and its xterm DOM,
@@ -895,6 +942,8 @@ export function patchImeFreeze(
       Reflect.deleteProperty(ta, "style");
     },
     refresh,
+    suspend,
+    resume,
   };
 }
 

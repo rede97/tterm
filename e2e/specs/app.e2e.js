@@ -536,15 +536,21 @@ describe("TTerm application", () => {
     });
   });
 
-  it("tabs are content-sized and carry the full name in the hover tooltip", async () => {
+  it("tabs are fixed width and carry the full name in the hover tooltip", async () => {
     await browser.waitUntil(async () => (await $$("#tabs .tab")).length >= 1, { timeout: 15000 });
     const single = await browser.execute(() =>
       Math.round(document.querySelector("#tabs .tab").getBoundingClientRect().width),
     );
-    expect(single).toBeLessThanOrEqual(180);
-    expect(single).toBeGreaterThanOrEqual(108);
+    expect(single).toBe(180);
 
-    await browser.waitUntil(async () => (await $$("#tabs .tab")).length >= 3, { timeout: 15000 });
+    await browser.execute(() => {
+      void window.__tterm.mgr.createDemoTab();
+      void window.__tterm.mgr.createDemoTab();
+    });
+    await browser.waitUntil(async () => (await $$("#tabs .tab")).length >= 3, {
+      timeout: 15000,
+      timeoutMsg: "three tabs did not open",
+    });
     const info = await browser.execute(() =>
       [...document.querySelectorAll("#tabs .tab")].map((t) => ({
         w: Math.round(t.getBoundingClientRect().width),
@@ -554,8 +560,7 @@ describe("TTerm application", () => {
     );
     expect(info.length).toBeGreaterThanOrEqual(3);
     for (const t of info) {
-      expect(t.w).toBeLessThanOrEqual(180);
-      expect(t.w).toBeGreaterThanOrEqual(108);
+      expect(t.w).toBe(180);
       expect(t.title).toBe(t.label);
       expect(t.title.length).toBeGreaterThan(0);
     }
@@ -692,7 +697,7 @@ describe("TTerm application", () => {
     const spacerWidth = await browser.execute(
       () => document.getElementById("drag-spacer").getBoundingClientRect().width,
     );
-    expect(spacerWidth).toBeGreaterThanOrEqual(69);
+    expect(spacerWidth).toBeGreaterThanOrEqual(139);
 
     // Cleanup: close the demo tabs so the strip fits again (and the class
     // flips off — the flush layout is covered by the earlier test).

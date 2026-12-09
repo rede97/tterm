@@ -55,7 +55,7 @@ body {
   display: flex;
   /* Content-sized strip: tabs stay left, the drag spacer takes every
      remaining pixel and pushes the window controls right. Under pressure
-     #tabs shrinks before the 70px drag floor is reached, then scrolls. */
+     #tabs shrinks before the 140px drag floor is reached, then scrolls. */
   flex: 0 1 auto;
   overflow-x: auto;
   overflow-y: hidden;
@@ -64,12 +64,12 @@ body {
 }
 
 #drag-spacer {
-  flex: 1 1 70px;
+  flex: 1 1 140px;
   flex-shrink: 0;
   height: 100%;
-  /* Always leave ~a small tab's width of grabbable empty space for window
-     dragging, even when the tab strip overflows. */
-  min-width: 70px;
+  /* Always leave a draggable strip beside the window controls, even when
+     the tab strip overflows. */
+  min-width: 140px;
 }
 
 #new-tab-group {
@@ -872,12 +872,11 @@ body[data-skin="vscode"] .qp-connect-btn[data-kind="reconnect"] {
   display: flex;
   align-items: center;
   position: relative;
-  /* Content-sized: each tab grows with its label, capped at 180px, and
-     shrinks down to 108px under pressure before #tabs scrolls. Truncated
-     names are available via the hover tooltip. */
-  flex: 0 1 auto;
-  min-width: 108px;
-  max-width: 180px;
+  /* Fixed-length tab: the strip still grows with the number of tabs and
+     stays content-sized, but every tab has the same 180px box regardless of
+     its label. Long names truncate; the tooltip carries the full title. */
+  flex: 0 0 180px;
+  width: 180px;
   height: 100%;
   padding: 0 0 0 12px;
   background: var(--tt-tab-idle);

@@ -1,8 +1,11 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet("Type", "Omp", "Commit", "Resize", "ResizeBurst", "DragResize", "Cancel", "State")][string]$Action,
+    [Parameter(Mandatory = $true)][ValidateSet("Type", "Omp", "Commit", "Resize", "ResizeBurst", "DragResize", "Focus", "Pid", "Move", "Cancel", "State")][string]$Action,
     [string]$Application = (Join-Path $PSScriptRoot "../src-tauri/target/debug/tterm.exe"),
+    [int]$ProcessId = 0,
     [string]$Text = "nihao",
     [string]$OriginalHKL = "",
+    [int]$X = 0,
+    [int]$Y = 0,
     [switch]$ToggleBack,
     [switch]$Shift
 )
@@ -170,6 +173,24 @@ public static class RealIME {
         }
     }
 
+    public static void Focus(IntPtr hwnd) {
+        SetForegroundWindow(hwnd);
+        SwitchToThisWindow(hwnd, true);
+    }
+
+    public static string Pid(IntPtr hwnd) {
+        uint pid;
+        GetWindowThreadProcessId(hwnd, out pid);
+        return pid.ToString();
+    }
+
+    public static void Move(IntPtr hwnd, int x, int y) {
+        RECT rect;
+        if (!GetWindowRect(hwnd, out rect)) throw new Exception("GetWindowRect failed");
+        if (!MoveWindow(hwnd, x, y, rect.right - rect.left, rect.bottom - rect.top, true))
+            throw new Exception("MoveWindow failed");
+    }
+
     static void SendMouse(uint flags) {
         var input = new INPUT { type = 0 };
         input.data.mi.dwFlags = flags;
@@ -238,8 +259,12 @@ public static class RealIME {
 '@ -ReferencedAssemblies System.ComponentModel
 
 $exe = [System.IO.Path]::GetFullPath($Application)
-$process = Get-Process tterm -ErrorAction Stop | Where-Object { $_.Path -eq $exe -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-if (-not $process) { throw "No visible TTerm window for $exe" }
+$process = if ($ProcessId -ne 0) {
+    Get-Process -Id $ProcessId -ErrorAction Stop | Where-Object { $_.MainWindowHandle -ne 0 }
+} else {
+    Get-Process tterm -ErrorAction Stop | Where-Object { $_.Path -eq $exe -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+}
+if (-not $process) { throw "No visible TTerm window for $exe (pid $ProcessId)" }
 $hwnd = $process.MainWindowHandle
 $language = Get-WinUserLanguageList | Where-Object { $_.InputMethodTips[0] -like "0804:*" } | Select-Object -First 1
 $tip = $language.InputMethodTips[0]
@@ -254,6 +279,9 @@ switch ($Action) {
     "Resize" { [RealIME]::ResizeWindow($hwnd) }
     "ResizeBurst" { [RealIME]::ResizeBurst($hwnd) }
     "DragResize" { [RealIME]::DragResize($hwnd) }
+    "Focus" { [RealIME]::Focus($hwnd) }
+    "Pid" { [RealIME]::Pid($hwnd) }
+    "Move" { [RealIME]::Move($hwnd, $X, $Y) }
     "Cancel" { [RealIME]::Cancel($hwnd, $OriginalHKL, $ToggleBack.IsPresent) }
     "State" { [RealIME]::State($hwnd) }
 }
