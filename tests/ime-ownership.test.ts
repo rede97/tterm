@@ -16,7 +16,7 @@ vi.mock("../src/util/xterm-internals", async (importOriginal) => ({
 
 import { configStore } from "../src/core/store";
 import { TerminalTab } from "../src/terminal/tab";
-import { setImeMirrorMode } from "../src/util/imebox";
+import { setImeMirrorMode } from "../src/util/ime";
 
 function makeTab(): TerminalTab {
   const container = document.createElement("div");
@@ -42,7 +42,7 @@ function composition(target: HTMLElement, type: string, data = "") {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  configStore.set({ renderer: "dom", imePinCorner: false });
+  configStore.set({ renderer: "dom", imeBehavior: "auto" });
   document.body.innerHTML = "";
   // The repo default is "always" (testing phase); ownership semantics are
   // exercised in "auto" — mirror only while the TUI hides the cursor.
@@ -83,7 +83,7 @@ describe("IME display ownership lock", () => {
   });
 
   it("fixed input box forces the mirror on and pins it to the bottom-left", () => {
-    configStore.set({ imePinCorner: true });
+    configStore.set({ imeBehavior: "pinned" });
     setImeMirrorMode("off");
     cursorIsHiddenMock.mockReturnValue(false);
     const tab = makeTab();

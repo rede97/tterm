@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IME_PIN_PAD, imePinnedOrigin } from "../src/util/imepin";
+import { IME_PIN_PAD, imePinnedOrigin } from "../src/util/ime";
 
 describe("imePinnedOrigin", () => {
   it("sits at the bottom-left of the element", () => {

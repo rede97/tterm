@@ -114,7 +114,7 @@ configStore.subscribe((keys) => {
   if (keys.includes("chromeSkin") || keys.includes("overlayGlass")) {
     applyChromeSkin();
   }
-  if (keys.includes("imeFakeCursorScan") || keys.includes("imePinCorner")) {
+  if (keys.includes("imeBehavior")) {
     for (const tab of tabManager.tabs.values()) tab.refreshImeClasses();
   }
   if (keys.some((k) => ["fontFamily", "fontSize", "scrollback", "themeName"].includes(k))) {
@@ -158,7 +158,7 @@ if (import.meta.env.DEV) {
     config: configStore,
     imeDump: () => tabManager.activeTab?.imeDump() ?? null,
   };
-  import("./util/imebox").then((m) => {
+  import("./util/ime").then((m) => {
     if (!window.__tterm) return;
     window.__tterm.setImeMirrorMode = (mode: "auto" | "always" | "off") => {
       m.setImeMirrorMode(mode);
@@ -171,13 +171,10 @@ if (import.meta.env.DEV) {
       m.setImeDebugFlags(f);
       for (const t of tabManager.tabs.values()) t.refreshImeClasses();
     };
-    import("./util/imepolicy").then((p) => {
-      if (!window.__tterm) return;
-      window.__tterm.imeSetPolicy = (policy) => {
-        p.setImeAnchorPolicyOverride(policy);
-        for (const t of tabManager.tabs.values()) t.refreshImeClasses();
-      };
-    });
+    window.__tterm.imeSetPolicy = (policy) => {
+      m.setImeAnchorPolicyOverride(policy);
+      for (const t of tabManager.tabs.values()) t.refreshImeClasses();
+    };
   });
   // Layout tools (outline + hover box-model inspector). Dynamic import inside
   // the DEV branch, so the module never lands in a production bundle.

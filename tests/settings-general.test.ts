@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("@tauri-apps/api/app", () => ({
   getVersion: vi.fn(() => Promise.resolve("9.9.9")),
 }));
-vi.mock("@tauri-apps/plugin-opener", () => ({
+vi.mock("@tauri-apps/api/plugin-opener", () => ({
   openUrl: vi.fn(),
 }));
 
@@ -15,18 +15,26 @@ import { collectGeneralSettings, createGeneralPanel } from "../src/settings/gene
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  configStore.set({ imePinCorner: false, imeFakeCursorScan: true });
+  configStore.set({ imeBehavior: "auto" });
 });
 
-describe("settings — fixed input box", () => {
-  it("starts off and Apply collects the toggle", () => {
+describe("settings — IME behavior", () => {
+  it("starts on Auto-detect and Apply collects the picked behavior", () => {
     const panel = createGeneralPanel();
     document.body.appendChild(panel);
-    const sw = panel.querySelector<HTMLButtonElement>("#set-ime-pin-corner");
-    expect(sw?.getAttribute("aria-checked")).toBe("false");
-    expect(panel.textContent).toContain("Fixed input box");
-    sw?.click();
-    expect(sw?.getAttribute("aria-checked")).toBe("true");
-    expect(collectGeneralSettings(panel).imePinCorner).toBe(true);
+    const select = panel.querySelector<HTMLElement>("#set-ime-behavior")!;
+    expect(select.dataset.current).toBe("auto");
+    expect(panel.textContent).toContain("IME behavior");
+    expect(panel.textContent).toContain("Auto-detect");
+    expect(panel.textContent).toContain("Pinned");
+    expect(panel.textContent).toContain("Off");
+
+    select.querySelector<HTMLElement>(".tt-select-trigger")!.click();
+    document
+      .querySelector<HTMLElement>('body > .tt-select-menu .tt-option[data-value="off"]')!
+      .click();
+
+    expect(select.dataset.current).toBe("off");
+    expect(collectGeneralSettings(panel).imeBehavior).toBe("off");
   });
 });

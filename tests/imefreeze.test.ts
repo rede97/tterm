@@ -18,13 +18,9 @@ vi.mock("../src/util/xterm-internals", () => ({
   terminalTextarea: () => fakeTa.el,
   cursorIsHidden: () => false,
 }));
-vi.mock("../src/util/imeanchor", () => ({
-  imeAnchorCell: anchorCellMock,
-  cursorPixelPos: () => ({ x: 80, y: 80, cellH: 16 }),
-}));
 
 import { configStore } from "../src/core/store";
-import { patchImeFreeze } from "../src/util/imefreeze";
+import { IME, patchImeFreeze } from "../src/util/ime";
 
 // Fake textarea: real EventTarget (composition events) + plain style bag.
 const fakeTa = (() => {
@@ -57,8 +53,11 @@ beforeEach(() => {
   for (const k of Object.keys(fakeTa.style)) delete fakeTa.style[k];
   document.body.appendChild(fakeTa.el);
   cellDimensionsMock.mockReturnValue({ width: 8, height: 16 });
+  // The freeze reaches the anchor through the IME group, so one spy replaces
+  // the old module mock.
+  vi.spyOn(IME.anchor, "cell").mockImplementation(anchorCellMock);
   anchorCellMock.mockReturnValue({ x: 10, y: 5 });
-  configStore.set({ imePinCorner: false });
+  configStore.set({ imeBehavior: "auto" });
 });
 
 afterEach(() => {
@@ -158,7 +157,7 @@ describe("imefreeze geometry guards", () => {
   });
 
   it("fixed input box pins the textarea to the bottom-left and does not scan", () => {
-    configStore.set({ imePinCorner: true });
+    configStore.set({ imeBehavior: "pinned" });
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
     compositionStart();
@@ -172,6 +171,19 @@ describe("imefreeze geometry guards", () => {
     vi.advanceTimersByTime(250);
     expect(anchorCellMock).not.toHaveBeenCalled();
     expect(fakeTa.style.top).toBe("376px"); // 400 - 16 - 8
+    handle.dispose();
+  });
+
+  it("Off leaves xterm's textarea writes untouched", () => {
+    configStore.set({ imeBehavior: "off" });
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.left = "999px";
+    fakeTa.el.style.top = "999px";
+    expect(anchorCellMock).not.toHaveBeenCalled();
+    expect(fakeTa.style.left).toBe("999px");
+    expect(fakeTa.style.top).toBe("999px");
     handle.dispose();
   });
 

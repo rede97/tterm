@@ -91,7 +91,7 @@ export class TerminalTab {
   // (cursor-hiding TUIs) — or everywhere in "always" test mode.
   private imeBox!: ImeBox;
   // Stable-run filter feeding the IME anchor position (anti animation jitter).
-  private cursorFilter = new CursorPositionFilter();
+  private cursorFilter = IME.filter.create();
   private onRenderDisposable?: IDisposable;
   private attachAddon?: BatchAttachAddon;
   // When true, BatchAttachAddon ignores keystrokes (SSH secret collect).
@@ -110,7 +110,7 @@ export class TerminalTab {
     this.element.style.display = "none";
     container.appendChild(this.element);
     this.sizeHint = new SizeHint(this.element, 1200, configStore.get("fontFamily"));
-    this.imeBox = new ImeBox(this.element, configStore.get("fontFamily"));
+    this.imeBox = IME.box.create(this.element, configStore.get("fontFamily"));
 
     const instance = createXterm(this.element, {
       fontSize: configStore.get("fontSize"),
@@ -206,7 +206,7 @@ export class TerminalTab {
     this.refreshImeClasses();
 
     // Drive the native IME candidate window with the filtered cursor position.
-    this._imeFreeze = patchImeFreeze(this.terminal, this.element, this.cursorFilter);
+    this._imeFreeze = IME.freeze.patch(this.terminal, this.element, this.cursorFilter);
 
     // Finger swipes scroll the buffer. A cancelled or second touch drops the
     // gesture so the next swipe is not stuck to the interrupted one.
@@ -224,7 +224,9 @@ export class TerminalTab {
       this.imeBox.attach(
         textarea,
         () => this._imeOrigin(),
-        () => isImePinned() || imeMirrorActiveFor(this._imeLooksLikeAgentTui()),
+        () =>
+          IME.behavior() !== "off" &&
+          (IME.pin.isPinned() || IME.box.activeFor(this._imeLooksLikeAgentTui())),
       );
     }
 
@@ -245,11 +247,17 @@ export class TerminalTab {
   //    on — double display, used for real-IME bisection)
   // Called on every render and on mirror-mode changes.
   refreshImeClasses(): void {
+    // Off: xterm owns composition display — no mirror, no suppression.
+    if (IME.behavior() === "off") {
+      if (this.imeBox.isComposing) return;
+      this.element.classList.remove("ime-mirror-on");
+      return;
+    }
     // Pinned: the mirror always owns composition display. Skip the caret
     // scan — position comes from the window corner, not the buffer.
-    if (isImePinned()) {
+    if (IME.pin.isPinned()) {
       if (this.imeBox.isComposing) return;
-      this.element.classList.toggle("ime-mirror-on", getImeDebugFlags().suppress);
+      this.element.classList.toggle("ime-mirror-on", IME.box.debugFlags().suppress);
       return;
     }
     const dump = this.imeDump();
@@ -264,27 +272,27 @@ export class TerminalTab {
     // Win10 ConPTY often never reports DECTCEM; a unique fake caret is the
     // same "agent TUI" signal as a hidden hardware cursor.
     const tui = dump.cursorHidden || dump.why !== "fallback";
-    const active = imeMirrorActiveFor(tui) && getImeDebugFlags().suppress;
+    const active = IME.box.activeFor(tui) && IME.box.debugFlags().suppress;
     this.element.classList.toggle("ime-mirror-on", active);
   }
 
   private _imeOrigin(): { x: number; y: number; cellH: number } {
-    if (isImePinned()) {
+    if (IME.pin.isPinned()) {
       const dims = cellDimensions(this.terminal);
-      const origin = imePinnedOrigin(
+      const origin = IME.pin.origin(
         this.element.clientWidth,
         this.element.clientHeight,
         dims?.width ?? 0,
         dims?.height ?? 0,
       );
       if (origin) return origin;
-      return { x: IME_PIN_PAD, y: IME_PIN_PAD, cellH: 16 };
+      return { x: IME.pin.pad, y: IME.pin.pad, cellH: 16 };
     }
-    return cursorPixelPos(
+    return IME.anchor.pixelPos(
       this.terminal,
       this.cursorFilter,
       this._isCursorHidden(),
-      imeAnchorPolicy(),
+      IME.policy.current(),
     );
   }
 
@@ -542,20 +550,20 @@ export class TerminalTab {
   }
 
   fakeCursorCell(): { x: number; y: number } {
-    return imeAnchorCell(
+    return IME.anchor.cell(
       this.terminal,
       this.cursorFilter,
       this._isCursorHidden(),
-      imeAnchorPolicy(),
+      IME.policy.current(),
     );
   }
 
   imeDump(): ImeAnchorDump {
-    return describeImeAnchor(
+    return IME.anchor.describe(
       this.terminal,
       this.cursorFilter,
       this._isCursorHidden(),
-      imeAnchorPolicy(),
+      IME.policy.current(),
     );
   }
 

@@ -8,7 +8,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { buildFontFamily, defaultFontStack } from "../util/fontconfig";
 import { DEFAULT_THEME_NAME } from "../util/themes";
 import { logError, swallow } from "./errorlog";
-import type { LocalProfile, SerialPort, SshConfigGlobals, SshHost, VsInstallation } from "./types";
+import type {
+  ImeBehavior,
+  LocalProfile,
+  SerialPort,
+  SshConfigGlobals,
+  SshHost,
+  VsInstallation,
+} from "./types";
 
 // ---- All config state in one interface ----
 
@@ -54,12 +61,10 @@ export interface ConfigState {
   // User keybinding overrides: command id → combo ("ctrl+shift+p"), "" = unbound.
   // Merged over the defaults in core/keymap.ts; ids not in the registry are ignored.
   keybindings: Record<string, string>;
-  // Find the drawn caret in agent TUIs and park the IME there. Off = always
-  // follow the hardware cursor. Win10 ConPTY adapter is separate (conpty-ime.json).
-  imeFakeCursorScan: boolean;
-  // Pin the composition mirror and the OS IME to the window's bottom-left.
-  // On = no cursor / fake-caret inference.
-  imePinCorner: boolean;
+  // How TTerm drives the OS IME. "auto" finds the drawn caret in agent TUIs
+  // (Win10 ConPTY adapter is separate, conpty-ime.json), "pinned" fixes the
+  // mirror + IME at the window's bottom-left, "off" follows xterm untouched.
+  imeBehavior: ImeBehavior;
   // Runtime flag
   loaded: boolean;
 }
@@ -129,8 +134,10 @@ const SCHEMA = {
   sshEmbedded: { default: true, validate: isBoolean },
   recentDirectories: { default: [] as string[], validate: isArray<string> },
   keybindings: { default: {} as Record<string, string>, validate: isStringRecord },
-  imeFakeCursorScan: { default: true, validate: isBoolean },
-  imePinCorner: { default: false, validate: isBoolean },
+  imeBehavior: {
+    default: "auto" as ImeBehavior,
+    validate: (v: unknown): v is ImeBehavior => v === "auto" || v === "pinned" || v === "off",
+  },
   loaded: { default: false, validate: isBoolean },
 } satisfies Record<string, SchemaEntry<unknown>>;
 
@@ -257,6 +264,15 @@ export class ConfigStore {
       }
       delete cfg.quickPanelGlass;
 
+      // IME behavior used to be two booleans: `imeFakeCursorScan` (on by
+      // default) and `imePinCorner` (off by default).
+      if (cfg.imeBehavior === undefined) {
+        cfg.imeBehavior =
+          cfg.imePinCorner === true ? "pinned" : cfg.imeFakeCursorScan === false ? "off" : "auto";
+      }
+      delete cfg.imeFakeCursorScan;
+      delete cfg.imePinCorner;
+
       // Keys ABSENT from the file (old config from before a key existed,
       // or a deleted config) must fall back to defaults, not to whatever
       // stale value memory currently holds. Runtime keys are untouched.
@@ -378,6 +394,8 @@ export class ConfigStore {
         // survived the migration (hand-edited file).
         delete existing.keybindings;
         delete existing.quickPanelGlass;
+        delete existing.imeFakeCursorScan;
+        delete existing.imePinCorner;
         jobs.push(
           invoke("write_config_file", {
             name: "config",

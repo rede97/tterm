@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ImeBox, setImeDebugFlags } from "../src/util/imebox";
+import { ImeBox, setImeDebugFlags } from "../src/util/ime";
 
 function setup(width = 400, height = 300) {
   document.body.innerHTML = "";

@@ -17,6 +17,12 @@ export interface SshHost {
   [key: string]: string;
 }
 
+/** How TTerm drives the OS IME (Settings → General → IME behavior).
+ *  "auto"   — find the drawn caret in agent TUIs and park the IME there
+ *  "pinned" — fix the composition mirror + IME at the window's bottom-left
+ *  "off"    — leave xterm's own IME behavior untouched */
+export type ImeBehavior = "auto" | "pinned" | "off";
+
 /** Config-wide SSH sections that must round-trip verbatim: the block before
  *  the first `Host` line and pure `Host *` blocks. */
 export interface SshConfigGlobals {

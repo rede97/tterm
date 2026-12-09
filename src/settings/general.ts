@@ -12,6 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { logCatch, logError, swallow } from "../core/errorlog";
 import { type ConfigState, configStore } from "../core/store";
+import type { ImeBehavior } from "../core/types";
 import { createSettingsPanel } from "../ui/dom";
 import { html, itemRow, linkBtn, nothing, render, section, toggle } from "../ui/lit";
 import { syncSelectTexts, ttSelect } from "../ui/select";
@@ -33,8 +34,7 @@ interface GeneralPanelState {
   pasteTrim: boolean;
   confirmCloseWindow: boolean;
   confirmCloseTab: boolean;
-  imeFakeCursorScan: boolean;
-  imePinCorner: boolean;
+  imeBehavior: ImeBehavior;
 }
 
 const panelStates = new WeakMap<HTMLElement, GeneralPanelState>();
@@ -50,8 +50,7 @@ function readStore() {
     pasteTrim: configStore.get("pasteTrim"),
     confirmCloseWindow: configStore.get("confirmCloseWindow"),
     confirmCloseTab: configStore.get("confirmCloseTab"),
-    imeFakeCursorScan: configStore.get("imeFakeCursorScan"),
-    imePinCorner: configStore.get("imePinCorner"),
+    imeBehavior: configStore.get("imeBehavior"),
   };
 }
 
@@ -189,16 +188,21 @@ function generalTemplate(panel: HTMLElement, st: GeneralPanelState) {
           toggle(st.bell, (v) => (st.bell = v), { id: "set-bell" }),
         )}
         ${itemRow(
-          "IME fake-cursor scan",
-          "In agent TUIs (pi, Cursor, Claude) put the IME at the drawn caret. Off = follow the real cursor.",
-          toggle(st.imeFakeCursorScan, (v) => (st.imeFakeCursorScan = v), {
-            id: "set-ime-fake-cursor",
-          }),
-        )}
-        ${itemRow(
-          "Fixed input box",
-          "Pin the composition mirror and the IME to the bottom-left corner of the window. Off = follow the caret.",
-          toggle(st.imePinCorner, (v) => (st.imePinCorner = v), { id: "set-ime-pin-corner" }),
+          "IME behavior",
+          "Auto-detect puts the IME at the drawn caret in agent TUIs (pi, Cursor, Claude). Pinned fixes the composition mirror and the IME at the window's bottom-left corner. Off follows xterm's own IME behavior.",
+          ttSelect(
+            "IME behavior",
+            [
+              ["auto", "Auto-detect"],
+              ["pinned", "Pinned"],
+              ["off", "Off"],
+            ],
+            st.imeBehavior,
+            (v) => {
+              st.imeBehavior = v as ImeBehavior;
+            },
+            { id: "set-ime-behavior" },
+          ),
         )}
       `,
     )}
@@ -289,9 +293,7 @@ export function collectGeneralSettings(root: HTMLElement): Partial<ConfigState> 
     partial.scrollback = Math.max(100, Math.min(100000, parseInt(scrollbackEl.value, 10) || 1000));
   const autoUpdateEl = root.querySelector("#set-auto-update") as HTMLInputElement;
   if (autoUpdateEl) partial.autoCheckUpdates = autoUpdateEl.getAttribute("aria-checked") === "true";
-  const imeFakeEl = root.querySelector("#set-ime-fake-cursor") as HTMLInputElement;
-  if (imeFakeEl) partial.imeFakeCursorScan = imeFakeEl.getAttribute("aria-checked") === "true";
-  const imePinEl = root.querySelector("#set-ime-pin-corner") as HTMLInputElement;
-  if (imePinEl) partial.imePinCorner = imePinEl.getAttribute("aria-checked") === "true";
+  const imeEl = root.querySelector("#set-ime-behavior") as HTMLElement | null;
+  if (imeEl) partial.imeBehavior = (imeEl.dataset.current as ImeBehavior) ?? "auto";
   return partial;
 }

@@ -6,7 +6,7 @@
 
 import type { TerminalTab } from "../terminal/tab";
 import type { TabManager } from "../terminal/tabmanager";
-import type { ImeAnchorDump, ImeAnchorPolicy } from "../util/imeanchor";
+import type { ImeAnchorDump, ImeAnchorPolicy } from "../util/ime";
 import type { ConfigStore } from "./store";
 
 export interface TtermDevHooks {

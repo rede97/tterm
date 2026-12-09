@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CursorPositionFilter } from "../src/util/imefilter";
+import { CursorPositionFilter } from "../src/util/ime";
 
 // The filter timestamps everything with performance.now(); fake timers mock it.
 describe("CursorPositionFilter", () => {

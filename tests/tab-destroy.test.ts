@@ -34,7 +34,7 @@ vi.stubGlobal("WebSocket", FakeSocket);
 
 import { configStore } from "../src/core/store";
 import { TerminalTab } from "../src/terminal/tab";
-import { setImeDebugFlags } from "../src/util/imebox";
+import { setImeDebugFlags } from "../src/util/ime";
 
 function makeTab(id = "tab-1"): { tab: TerminalTab; container: HTMLElement } {
   const container = document.createElement("div");

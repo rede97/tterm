@@ -8,13 +8,13 @@ vi.mock("../src/config/conpty-ime", () => ({
 }));
 
 import { configStore } from "../src/core/store";
-import { imeAnchorPolicy, setImeAnchorPolicyOverride } from "../src/util/imepolicy";
+import { imeAnchorPolicy, setImeAnchorPolicyOverride } from "../src/util/ime";
 
 describe("imeAnchorPolicy", () => {
   beforeEach(() => {
     getCapsMock.mockReset();
     setImeAnchorPolicyOverride(null);
-    configStore.set({ imeFakeCursorScan: true });
+    configStore.set({ imeBehavior: "auto" });
   });
 
   afterEach(() => {
@@ -48,7 +48,7 @@ describe("imeAnchorPolicy", () => {
     expect(imeAnchorPolicy()).toEqual({ scanEnabled: true, scanWhenVisible: false });
   });
 
-  it("honours the Settings toggle", () => {
+  it("only Auto-detect scans; Pinned and Off never infer the caret", () => {
     getCapsMock.mockReturnValue({
       appVersion: "3.0.0",
       win10: true,
@@ -56,7 +56,9 @@ describe("imeAnchorPolicy", () => {
       cursorHideForwarded: false,
       probedAt: 1,
     });
-    configStore.set({ imeFakeCursorScan: false });
+    configStore.set({ imeBehavior: "pinned" });
+    expect(imeAnchorPolicy()).toEqual({ scanEnabled: false, scanWhenVisible: false });
+    configStore.set({ imeBehavior: "off" });
     expect(imeAnchorPolicy()).toEqual({ scanEnabled: false, scanWhenVisible: false });
   });
 });
