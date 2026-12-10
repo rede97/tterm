@@ -567,6 +567,19 @@ export class TabManager {
     return this._finalizeTab(tab, result);
   }
 
+  async createImageTab(): Promise<TerminalTab | null> {
+    let result: WsConnectResult;
+    try {
+      result = await invoke("image_spawn");
+    } catch (e) {
+      showToast(String(e), "error");
+      return null;
+    }
+    const tab = this._makeTab(result, "local", "Image TTY");
+    if (!tab) return null;
+    return this._finalizeTab(tab, result);
+  }
+
   // Wrap TerminalTab construction: it loads the WebGL renderer, and a throw
   // there would orphan the already-spawned backend session — kill it.
   private _makeTab(result: WsConnectResult, type: TabType, label: string): TerminalTab | null {

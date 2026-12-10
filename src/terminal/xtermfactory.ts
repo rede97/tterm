@@ -6,6 +6,7 @@
 // Grid fitting is NOT an addon here: `computeGrid` (./fit) measures the
 // terminal's own box and floors both axes.
 
+import { ImageAddon } from "@xterm/addon-image";
 import { SearchAddon } from "@xterm/addon-search";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
@@ -37,6 +38,10 @@ export function createXterm(container: HTMLElement, cfg: XtermConfig): XtermInst
   });
   const searchAddon = new SearchAddon();
   terminal.loadAddon(searchAddon);
+  // Inline images (SIXEL / iTerm IIP / Kitty TGP). MUST load before open():
+  // ImageRenderer wraps `_core.open` to hook the render service, and loading
+  // after open() only works if screenElement already exists.
+  terminal.loadAddon(new ImageAddon());
   // Clickable links: plain-click OSC 8 hyperlinks, Ctrl+click URLs.
   setupTerminalLinks(terminal);
   if (cfg.renderer === "webgl") terminal.loadAddon(new WebglAddon());

@@ -1,5 +1,13 @@
 import type { IconNode } from "lucide";
-import { Cable, createElement, Film, FlaskConical, Globe, Terminal as TerminalIcon } from "lucide";
+import {
+  Cable,
+  createElement,
+  Film,
+  FlaskConical,
+  Globe,
+  Image as ImageIcon,
+  Terminal as TerminalIcon,
+} from "lucide";
 import { loadSerialPorts } from "../config/wt-profiles";
 import { hostProp } from "../core/common";
 import { DOM_ID } from "../core/dom-ids";
@@ -130,6 +138,9 @@ function populateMenu() {
     );
     localCol.appendChild(
       createMenuItem(Film, "Anime TTY", "debug", () => tabManager.createAnimeTab()),
+    );
+    localCol.appendChild(
+      createMenuItem(ImageIcon, "Image TTY", "debug", () => tabManager.createImageTab()),
     );
   }
   profileMenu.appendChild(localCol);

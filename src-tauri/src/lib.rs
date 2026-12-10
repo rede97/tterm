@@ -4,6 +4,10 @@ mod deadmode;
 #[cfg(debug_assertions)]
 mod demo;
 mod fonts;
+#[cfg(debug_assertions)]
+pub mod imagetty;
+#[cfg(debug_assertions)]
+mod imagecmd;
 mod newline;
 mod pty;
 mod relay;
@@ -181,6 +185,7 @@ pub fn run() {
                 tterm_commands!(
                     demo::demo_spawn,
                     demo::anime_spawn,
+                    imagecmd::image_spawn,
                     window::window_open_devtools
                 )
             }
