@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, createElement, Drama, Minus, Square, X } from "lucide";
 import { DOM_ID } from "../core/dom-ids";
 import { logCatch, swallow } from "../core/errorlog";
+import { setNativeWindowFocus } from "../core/windowfocus";
 import { mustGetById } from "./dom";
 import { restoreTerminalFocus } from "./termfocus";
 import { attachWindowDrag } from "./windowdrag";
@@ -180,11 +181,16 @@ export function initWindowControls() {
 
   unlistenResized?.();
   unlistenFocusChanged?.();
+  // WebView DOM focus can stay stale in a background process. Keep one
+  // native window-focus state for every IME freeze in this document.
   // Window re-selected (Alt-Tab back, click the title bar): if a terminal
   // tab is showing, typing must go to xterm without an extra click.
   appWindow
     .onFocusChanged(({ payload: focused }) => {
+      // Schedule the terminal-focus restore first so the IME context rebuild
+      // listener runs after it on the next frame.
       if (focused) restoreTerminalFocus();
+      setNativeWindowFocus(focused);
     })
     .then((fn) => {
       unlistenFocusChanged = fn;

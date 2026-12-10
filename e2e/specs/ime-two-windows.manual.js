@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 const application = process.env.TTERM_APP || resolve("src-tauri/target/debug/tterm.exe");
 
-function run(action, processId, { shift = false, x = 0, y = 0 } = {}) {
+function run(action, processId, { shift = false, x = 0, y = 0, preserveForeground = false } = {}) {
   const args = [
     "-NoProfile",
     "-ExecutionPolicy",
@@ -18,7 +18,8 @@ function run(action, processId, { shift = false, x = 0, y = 0 } = {}) {
     String(processId),
   ];
   if (shift) args.push("-Shift");
-  if (action === "Move") args.push("-X", String(x), "-Y", String(y));
+  if (preserveForeground) args.push("-PreserveForeground");
+  if (action === "Move" || action === "Click") args.push("-X", String(x), "-Y", String(y));
   return execFileSync("powershell.exe", args, { encoding: "utf8" }).trim();
 }
 
@@ -26,15 +27,29 @@ function candidates(native) {
   return native.windows.filter((window) => window.class.startsWith("WeType.NativeCandidate"));
 }
 
-async function typeAndCommit(stage, processId) {
-  await browser.execute(() => document.querySelector(".xterm-helper-textarea")?.focus());
+function expectOwnedBy(result, foreground, background) {
+  const intersects = (a, b, margin = 0) =>
+    a[0] < b[2] + margin && a[2] > b[0] - margin && a[1] < b[3] + margin && a[3] > b[1] - margin;
+  expect(result.found.length).toBeGreaterThan(0);
+  for (const rect of result.found.map((window) => window.rect)) {
+    // WeType decoration extends past its own candidate body; ownership is
+    // decided by which window area the native candidate belongs to.
+    expect(intersects(rect, foreground, 40)).toBe(true);
+    expect(intersects(rect, background)).toBe(false);
+  }
+}
+
+async function typeAndCommit(stage, processId, { preserveForeground = false } = {}) {
+  if (!preserveForeground) {
+    await browser.execute(() => document.querySelector(".xterm-helper-textarea")?.focus());
+  }
   for (const shift of [false, true]) {
-    const preparation = JSON.parse(run("Type", processId, { shift }));
+    const preparation = JSON.parse(run("Type", processId, { shift, preserveForeground }));
     await browser.pause(700);
     const native = JSON.parse(run("State", processId));
     console.log(stage, { shift }, preparation, JSON.stringify(candidates(native)));
     if (candidates(native).length === 0) {
-      await browser.keys(["Control", "c"]);
+      run("Interrupt", processId);
       continue;
     }
     run("Commit", processId);
@@ -46,60 +61,64 @@ async function typeAndCommit(stage, processId) {
 }
 
 describe("two-window IME ownership", () => {
-  let backgroundProcess = null;
+  const backgroundProcesses = [];
 
-  after(() => {
-    if (backgroundProcess && !backgroundProcess.killed) backgroundProcess.kill();
+  afterEach(() => {
+    for (const process of backgroundProcesses.splice(0)) {
+      if (!process.killed) process.kill();
+    }
   });
 
-  it("keeps a background window from publishing its caret to Windows", async () => {
-    await browser.waitUntil(async () => browser.execute(() => window.__tterm?.tabs?.size >= 1), {
-      timeout: 15000,
-    });
-    await browser.execute(() => window.__tterm.config.set({ autoCheckUpdates: false }));
-    const foregroundPid = Number(run("Pid", 0));
-    expect(foregroundPid).toBeGreaterThan(0);
-
-    backgroundProcess = spawn(application, [], { stdio: "ignore", detached: false });
-    const backgroundPid = backgroundProcess.pid;
+  const launchBackground = async () => {
+    const process = spawn(application, [], { stdio: "ignore", detached: false });
+    backgroundProcesses.push(process);
     await browser.waitUntil(
       () => {
         try {
-          return Number(run("Pid", backgroundPid)) === backgroundPid;
+          return Number(run("Pid", process.pid)) === process.pid;
         } catch {
           return false;
         }
       },
       { timeout: 20000, timeoutMsg: "second TTerm window did not open" },
     );
+    return process.pid;
+  };
 
-    run("Move", foregroundPid, { x: 40, y: 80 });
-    run("Omp", foregroundPid);
+  it("keeps IME ownership correct while alternating real input between two windows", async () => {
+    await browser.waitUntil(async () => browser.execute(() => window.__tterm?.tabs?.size >= 1), {
+      timeout: 15000,
+    });
+    await browser.execute(() => window.__tterm.config.set({ autoCheckUpdates: false }));
+    const windowAPid = Number(run("Pid", 0));
+    const windowBPid = await launchBackground();
+
+    // Separate screen areas make candidate ownership unambiguous. Start OMP
+    // in both windows; no resize is involved in this scenario.
+    run("Move", windowAPid, { x: 40, y: 80 });
+    run("Move", windowBPid, { x: 1900, y: 80 });
+    run("Click", windowAPid, { x: 200, y: 200 });
+    run("Omp", windowAPid);
     await browser.pause(4000);
-    const initial = await typeAndCommit("foreground before background resize", foregroundPid);
+    run("Click", windowBPid, { x: 200, y: 200 });
+    run("Omp", windowBPid);
+    await browser.pause(4000);
 
-    // Put the other process in a non-overlapping screen area, resize it while
-    // the test window keeps foreground, then return focus to the test window.
-    run("Move", backgroundPid, { x: 1900, y: 80 });
-    await browser.pause(300);
-    run("ResizeBurst", backgroundPid);
-    await browser.pause(1200);
-    run("Focus", foregroundPid);
-    await browser.pause(300);
-    const after = await typeAndCommit("foreground after background resize", foregroundPid);
+    const windowA = JSON.parse(run("State", windowAPid)).window;
+    const windowB = JSON.parse(run("State", windowBPid)).window;
+    const visit = async (stage, targetPid, target, other) => {
+      // A real OS click is the only focus change; no SetForegroundWindow and
+      // no DOM focus injection. Input must bind to the clicked window.
+      run("Click", targetPid, { x: 200, y: 200 });
+      await browser.pause(500);
+      const result = await typeAndCommit(stage, targetPid, { preserveForeground: true });
+      expectOwnedBy(result, target, other);
+    };
 
-    const foreground = after.native.window;
-    const background = JSON.parse(run("State", backgroundPid)).window;
-    const intersects = (a, b, margin = 0) =>
-      a[0] < b[2] + margin && a[2] > b[0] - margin && a[1] < b[3] + margin && a[3] > b[1] - margin;
-    for (const result of [initial, after]) {
-      expect(result.found.length).toBeGreaterThan(0);
-      for (const rect of result.found.map((window) => window.rect)) {
-        // WeType decoration extends past its own candidate body; ownership is
-        // decided by which window area the native candidate belongs to.
-        expect(intersects(rect, foreground, 40)).toBe(true);
-        expect(intersects(rect, background)).toBe(false);
-      }
-    }
+    await visit("A first input", windowAPid, windowA, windowB);
+    await visit("B after switching", windowBPid, windowB, windowA);
+    await visit("A after switching back", windowAPid, windowA, windowB);
+    await visit("B after switching back", windowBPid, windowB, windowA);
+    await visit("A final input", windowAPid, windowA, windowB);
   });
 });

@@ -21,6 +21,7 @@ vi.mock("../src/util/xterm-internals", () => ({
 }));
 
 import { configStore } from "../src/core/store";
+import { setNativeWindowFocus } from "../src/core/windowfocus";
 import { IME, patchImeFreeze } from "../src/util/ime";
 
 // Fake textarea: real EventTarget (composition events) + plain style bag.
@@ -55,7 +56,7 @@ beforeEach(() => {
   for (const k of Object.keys(fakeTa.style)) delete fakeTa.style[k];
   document.body.appendChild(fakeTa.el);
   // Native publishing requires a focused textarea in the foreground window.
-  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  setNativeWindowFocus(true);
   fakeTa.el.focus();
   cellDimensionsMock.mockReturnValue({ width: 8, height: 16 });
   // The freeze consumes both the anchor and its confidence, so fallback
@@ -207,29 +208,47 @@ describe("imefreeze geometry guards", () => {
     expect(fakeTa.style.left).toBe("42px");
     handle.dispose();
   });
-  it("window blur stops publishing detected coordinates to the native textarea", () => {
+  it("background window does not publish detected coordinates", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
     compositionStart();
     fakeTa.el.style.left = "999px";
     expect(fakeTa.style.left).toBe("80px");
-    // Another window now owns the single Windows/TSF foreground context.
-    window.dispatchEvent(new FocusEvent("blur"));
+    // Another window owns the single Windows/TSF foreground context.
+    setNativeWindowFocus(false);
     fakeTa.el.style.left = "42px";
     expect(fakeTa.style.left).toBe("80px");
     handle.dispose();
   });
 
-  it("republishes the current anchor after the window regains foreground", () => {
+  it("reppublishes the current anchor after foreground returns", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
     compositionStart();
-    window.dispatchEvent(new FocusEvent("blur"));
+    setNativeWindowFocus(false);
     anchorCellMock.mockReturnValue({ x: 3, y: 2 });
+    setNativeWindowFocus(true);
     window.dispatchEvent(new FocusEvent("focus"));
     fakeTa.el.style.left = "999px";
     expect(fakeTa.style.left).toBe("24px");
     expect(fakeTa.style.top).toBe("32px");
+    handle.dispose();
+  });
+
+  it("publishes again when focus returns without a window focus event", () => {
+    const element = sizedElement(800, 600);
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    setNativeWindowFocus(false);
+    compositionStart();
+    compositionEnd();
+    // Clicking another TTerm window and back can leave WebView2 without a
+    // focus event. Live ownership must recover on the next composition.
+    setNativeWindowFocus(true);
+    fakeTa.el.focus();
+    compositionStart();
+    fakeTa.el.style.left = "999px";
+    expect(fakeTa.style.left).toBe("80px");
+    expect(fakeTa.style.top).toBe("80px");
     handle.dispose();
   });
 
@@ -292,10 +311,10 @@ describe("imefreeze geometry guards", () => {
     expect(Object.getOwnPropertyDescriptor(fakeTa.el, "style")).toBeUndefined();
   });
 
-  it("window blur before composition keeps native publishing stopped", () => {
+  it("background before composition keeps native publishing stopped", () => {
     const element = sizedElement(800, 600);
     const handle = patchImeFreeze(terminal, element, { position: () => null });
-    window.dispatchEvent(new FocusEvent("blur"));
+    setNativeWindowFocus(false);
     compositionStart();
     fakeTa.el.style.left = "999px";
     // Internal anchor detection still runs; Windows receives nothing.

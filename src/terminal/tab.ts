@@ -15,6 +15,7 @@ import type {
   SshHost,
   TabType,
 } from "../core/types";
+import { nativeWindowFocused, subscribeNativeWindowFocus } from "../core/windowfocus";
 import { reattachDelayForAttempt, shouldAutoReattach } from "../util/disconnect";
 import { type FreezeHandle, IME, type ImeAnchorDump, type ImeBox } from "../util/ime";
 import { applyProgressToTabElement, parseOsc9Progress } from "../util/osc";
@@ -94,6 +95,7 @@ export class TerminalTab {
   private _imeFreeze?: FreezeHandle;
   private _imeResizeTimer?: number;
   private _resizeFocusPending = false;
+  private _unsubscribeNativeFocus?: () => void;
   private _detachTouchScroll?: () => void;
 
   constructor(id: string, type: TabType, label: string, container: HTMLElement) {
@@ -244,6 +246,15 @@ export class TerminalTab {
 
     // Drive the native IME candidate window with the filtered cursor position.
     this._imeFreeze = IME.freeze.patch(this.terminal, this.element, this.cursorFilter);
+    // Regaining native foreground can leave WebView2's TSF editor context
+    // attached to the other TTerm window even though this textarea still has
+    // DOM focus. Rebuild that context through the active tab, like resize.
+    this._unsubscribeNativeFocus = subscribeNativeWindowFocus((focused) => {
+      if (!focused) return;
+      // initWindowControls restores terminal focus on its own frame first;
+      // rebuild only after that has run.
+      requestAnimationFrame(() => this._rebuildNativeInputContext());
+    });
 
     // Finger swipes scroll the buffer. A cancelled or second touch drops the
     // gesture so the next swipe is not stuck to the interrupted one.
@@ -466,6 +477,41 @@ export class TerminalTab {
     if (this.tabElement) applyProgressToTabElement(this.tabElement, state, progress);
   }
 
+  private _rebuildNativeInputContext(): void {
+    const textarea = this.terminal.textarea;
+    if (
+      !textarea ||
+      this._destroyed ||
+      this._resizeFocusPending ||
+      this.imeBox.isComposing ||
+      this.element.style.display === "none" ||
+      !nativeWindowFocused() ||
+      document.activeElement !== textarea ||
+      !this.tabElement?.classList.contains("active")
+    ) {
+      return;
+    }
+    // The textarea can keep DOM focus while Windows/TSF still holds the
+    // other TTerm window's editor context. Pass focus through the active tab
+    // so the next composition binds to this window again.
+    this._resizeFocusPending = true;
+    this._imeFreeze?.suspend();
+    textarea.dispatchEvent(new CompositionEvent("compositionend", { data: "" }));
+    textarea.blur();
+    this.tabElement.focus();
+    requestAnimationFrame(() => {
+      if (this._destroyed) return;
+      const restored = document.activeElement === this.tabElement;
+      this._resizeFocusPending = false;
+      if (restored && !this.imeBox.isComposing) this.terminal.focus();
+      if (this.element.style.display !== "none") {
+        this._imeFreeze?.resume();
+        this._imeFreeze?.refresh();
+      }
+      this.imeBox.refreshAnchor();
+    });
+  }
+
   show(): void {
     this.element.style.display = "";
     this.tabElement.classList.add("active");
@@ -644,6 +690,8 @@ export class TerminalTab {
     clearTimeout(this._imeResizeTimer);
     this._imeResizeTimer = undefined;
     this._resizeFocusPending = false;
+    this._unsubscribeNativeFocus?.();
+    this._unsubscribeNativeFocus = undefined;
     this._imeFreeze?.dispose();
     this.sizeHint.destroy();
     this.imeBox.destroy();

@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet("Type", "Omp", "Commit", "Resize", "ResizeBurst", "DragResize", "Focus", "Pid", "Move", "Cancel", "State")][string]$Action,
+    [Parameter(Mandatory = $true)][ValidateSet("Type", "Omp", "Commit", "Resize", "ResizeBurst", "DragResize", "Click", "Interrupt", "Focus", "Pid", "Move", "Cancel", "State")][string]$Action,
     [string]$Application = (Join-Path $PSScriptRoot "../src-tauri/target/debug/tterm.exe"),
     [int]$ProcessId = 0,
     [string]$Text = "nihao",
@@ -7,6 +7,7 @@ param(
     [int]$X = 0,
     [int]$Y = 0,
     [switch]$ToggleBack,
+    [switch]$PreserveForeground,
     [switch]$Shift
 )
 
@@ -125,10 +126,12 @@ public static class RealIME {
     }
     static long LanguageOf(IntPtr hwnd) { return GetKeyboardLayout(ThreadOf(hwnd)).ToInt64(); }
 
-    public static string Prepare(IntPtr hwnd, string text, string clsidText, string profileText, bool shift) {
-        ShowWindow(hwnd, 9);
-        if (!SetForegroundWindow(hwnd)) SwitchToThisWindow(hwnd, true);
-        Thread.Sleep(150);
+    public static string Prepare(IntPtr hwnd, string text, string clsidText, string profileText, bool shift, bool preserveForeground) {
+        if (!preserveForeground) {
+            ShowWindow(hwnd, 9);
+            if (!SetForegroundWindow(hwnd)) SwitchToThisWindow(hwnd, true);
+            Thread.Sleep(150);
+        }
         long original = LanguageOf(hwnd);
         var clsid = new Guid(clsidText);
         var profile = new Guid(profileText);
@@ -171,6 +174,20 @@ public static class RealIME {
             if (!MoveWindow(hwnd, rect.left, rect.top, w, h, true)) throw new Exception("MoveWindow failed");
             Thread.Sleep(120);
         }
+    }
+
+    public static void Interrupt() {
+        Send(0x11, false);
+        Tap(0x43);
+        Send(0x11, true);
+    }
+
+    public static void Click(IntPtr hwnd, int x, int y) {
+        RECT rect;
+        if (!GetWindowRect(hwnd, out rect)) throw new Exception("GetWindowRect failed");
+        SetCursorPos(rect.left + x, rect.top + y);
+        SendMouse(MOUSEEVENTF_LEFTDOWN);
+        SendMouse(MOUSEEVENTF_LEFTUP);
     }
 
     public static void Focus(IntPtr hwnd) {
@@ -273,13 +290,15 @@ if ($Action -eq "Type" -and -not $profileMatch.Success) {
     throw "No TSF Chinese input processor profile is installed"
 }
 switch ($Action) {
-    "Type" { [RealIME]::Prepare($hwnd, $Text, $profileMatch.Groups[1].Value, $profileMatch.Groups[2].Value, $Shift.IsPresent) }
+    "Type" { [RealIME]::Prepare($hwnd, $Text, $profileMatch.Groups[1].Value, $profileMatch.Groups[2].Value, $Shift.IsPresent, $PreserveForeground.IsPresent) }
     "Omp" { [RealIME]::StartOmp() }
     "Commit" { [RealIME]::Commit() }
     "Resize" { [RealIME]::ResizeWindow($hwnd) }
     "ResizeBurst" { [RealIME]::ResizeBurst($hwnd) }
     "DragResize" { [RealIME]::DragResize($hwnd) }
     "Focus" { [RealIME]::Focus($hwnd) }
+    "Click" { [RealIME]::Click($hwnd, $X, $Y) }
+    "Interrupt" { [RealIME]::Interrupt() }
     "Pid" { [RealIME]::Pid($hwnd) }
     "Move" { [RealIME]::Move($hwnd, $X, $Y) }
     "Cancel" { [RealIME]::Cancel($hwnd, $OriginalHKL, $ToggleBack.IsPresent) }

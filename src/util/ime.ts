@@ -17,6 +17,7 @@ import type { IBufferCell, Terminal } from "@xterm/xterm";
 import { swallow } from "../core/errorlog";
 import { configStore } from "../core/store";
 import type { ImeBehavior } from "../core/types";
+import { nativeWindowFocused, subscribeNativeWindowFocus } from "../core/windowfocus";
 import { cellDimensions, cursorIsHidden, terminalTextarea } from "./xterm-internals";
 
 // ---- 1. Stable-run cursor filter ----
@@ -720,12 +721,12 @@ export function patchImeFreeze(
   // Native textarea coordinates are an OUTPUT to WebView2/TSF, not internal
   // state. A background or desynced TTerm process keeps detecting its caret,
   // but must not hand that position to Windows: the OS has one foreground
-  // TSF context shared by every TTerm window.
-  let foreground = true;
+  // TSF context shared by every TTerm window. WebView DOM focus can stay
+  // stale in a background process, so ownership comes from the native Tauri
+  // window state and the textarea's own DOM focus.
   let suspended = false;
   const ownsNativeInput = (): boolean =>
-    foreground &&
-    document.hasFocus() &&
+    nativeWindowFocused() &&
     document.activeElement === ta &&
     !suspended &&
     element.style.display !== "none";
@@ -903,25 +904,11 @@ export function patchImeFreeze(
   document.addEventListener("compositionstart", onCompStart, true);
   document.addEventListener("compositionend", onCompEnd, true);
   ta.addEventListener("blur", onBlur);
-  // OS-level window defocus (Alt+Tab, clicking another TTerm window):
-  // WebView2 can hold a live TSF composition without delivering the
-  // textarea's blur, leaving the freeze — and Pinned mode's re-anchor timer —
-  // pinned to a stale anchor in a background window. Window blur is
-  // unambiguous: IME candidate windows are non-activating top-levels, so
-  // unlike textarea blur this clears immediately, with no defer tick.
-  const onWindowBlur = () => {
-    // Another window now owns the single Windows/TSF foreground context.
-    // Keep detecting and freezing the local anchor; only stop publishing it.
-    foreground = false;
-  };
-  const onWindowFocus = () => {
-    foreground = true;
-    // Re-enter through the normal focus path so the textarea becomes the
-    // native owner before any coordinate is republished.
-    if (document.activeElement === ta) refresh();
-  };
-  window.addEventListener("blur", onWindowBlur);
-  window.addEventListener("focus", onWindowFocus);
+  // Native focus events are authoritative; DOM focus only confirms that this
+  // textarea is the candidate-window owner.
+  const unsubscribeNativeFocus = subscribeNativeWindowFocus((focused) => {
+    if (focused && document.activeElement === ta) refresh();
+  });
 
   return {
     dispose() {
@@ -933,8 +920,7 @@ export function patchImeFreeze(
       document.removeEventListener("compositionstart", onCompStart, true);
       document.removeEventListener("compositionend", onCompEnd, true);
       ta.removeEventListener("blur", onBlur);
-      window.removeEventListener("blur", onWindowBlur);
-      window.removeEventListener("focus", onWindowFocus);
+      unsubscribeNativeFocus();
       // Hand the textarea's `style` back. The getter's closures reach the
       // terminal, its renderer and the whole tab, and Blink keeps a focused
       // textarea alive — without this a closed tab (and its xterm DOM,

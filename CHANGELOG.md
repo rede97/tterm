@@ -1,3 +1,30 @@
+## v3.0.10
+
+Changes
+
+- **IME survives switching between TTerm windows** — native window focus is
+  now the single source of foreground ownership. A background window keeps
+  detecting its local caret without publishing coordinates to WebView2/TSF.
+  When a window regains foreground, TTerm rebuilds the native editor context
+  through the active tab before republishing the current anchor, so a
+  candidate window no longer keeps another TTerm window's position.
+- **Real window-to-window input coverage** — the two-window regression starts
+  OMP in both TTerm processes and alternates real OS clicks and Chinese input
+  between them. It does not inject DOM focus or call
+  `SetForegroundWindow`, and verifies every native candidate window belongs
+  to the window currently receiving input.
+- **Native focus source cleanup** — ownership is updated only from Tauri's
+  native window-focus events. The unreliable `isFocused()` query was removed
+  because automation can report a visibly foreground Tauri window as
+  unfocused and block its first composition.
+
+Known limitations
+
+- **ARM64 in-app updates are not yet verified** — ARM64 installers remain
+  available on the Release page, but `latest.json` currently advertises only
+  x64 updater packages. ARM64 testing and updater manifest work are tracked
+  in issue #5.
+
 ## v3.0.9
 
 Changes
