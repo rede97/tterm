@@ -18,6 +18,7 @@ import { swallow } from "../core/errorlog";
 import { configStore } from "../core/store";
 import type { ImeBehavior } from "../core/types";
 import { nativeWindowFocused, subscribeNativeWindowFocus } from "../core/windowfocus";
+import { resetTerminalScroll } from "./scrollguard";
 import { cellDimensions, cursorIsHidden, terminalTextarea } from "./xterm-internals";
 
 // ---- 1. Stable-run cursor filter ----
@@ -715,14 +716,16 @@ export function patchImeFreeze(
   // (`align-content: end`, styles.css) that block sits a sub-row gap BELOW the
   // terminal's top edge, so an element-relative coordinate written as-is lands
   // `gap` px too low. Convert through the real geometry instead.
-  const boxMetrics = (): {
+  interface BoxMetrics {
     gridX: number;
     gridY: number;
     instX: number;
     instY: number;
     maxX: number;
     maxY: number;
-  } => {
+  }
+
+  const boxMetrics = (): BoxMetrics => {
     const cb = ta.offsetParent;
     // No containing block (detached textarea, non-positioned ancestor): fall
     // back to the element box, which is what the clamp assumed before.
@@ -750,6 +753,24 @@ export function patchImeFreeze(
     };
   };
 
+  // One clamp for both coordinate paths: the textarea's box must stay inside
+  // the terminal box. A textarea poking out extends `.xterm`'s scrollable
+  // overflow, and Chromium's implicit scroll-into-view then shifts the
+  // bottom-snapped grid — clipping the top row with nothing to restore it.
+  // `padRight` keeps the caret clear of the right edge for the OS candidate
+  // window (a compositor-level shift that CSS `clip` cannot block).
+  const clampToBox = (
+    m: BoxMetrics,
+    x: number,
+    y: number,
+    cellW: number,
+    cellH: number,
+    padRight = 0,
+  ): { x: number; y: number } => ({
+    x: Math.max(0, Math.min(x, Math.max(0, m.maxX - cellW - padRight))),
+    y: Math.max(0, Math.min(y, Math.max(0, m.maxY - cellH))),
+  });
+
   const pinnedPos = (): { x: number; y: number } | null => {
     if (element.clientWidth <= 0 || element.clientHeight <= 0) return null;
     const dims = cellDimensions(terminal);
@@ -763,10 +784,7 @@ export function patchImeFreeze(
     const m = boxMetrics();
     const cellW = dims && dims.width > 0 ? dims.width : 8;
     const cellH = dims && dims.height > 0 ? dims.height : 16;
-    return {
-      x: Math.max(0, Math.min(origin.x + m.instX, Math.max(0, m.maxX - cellW))),
-      y: Math.max(0, Math.min(origin.y + m.instY, Math.max(0, m.maxY - cellH))),
-    };
+    return clampToBox(m, origin.x + m.instX, origin.y + m.instY, cellW, cellH);
   };
   // Native textarea coordinates are an OUTPUT to WebView2/TSF, not internal
   // state. A background or desynced TTerm process keeps detecting its caret,
@@ -800,12 +818,14 @@ export function patchImeFreeze(
     // to a transient hardware (0,0) during an OMP resize redraw.
     if (hidden && anchor.why === "fallback") return pinnedPos();
     const m = boxMetrics();
-    const maxX = Math.max(0, m.maxX - cellDims.width - SAFE_RIGHT);
-    const maxY = Math.max(0, m.maxY - cellDims.height);
-    return {
-      x: Math.max(0, Math.min(m.gridX + anchor.anchor.x * cellDims.width, maxX)),
-      y: Math.max(0, Math.min(m.gridY + anchor.anchor.y * cellDims.height, maxY)),
-    };
+    return clampToBox(
+      m,
+      m.gridX + anchor.anchor.x * cellDims.width,
+      m.gridY + anchor.anchor.y * cellDims.height,
+      cellDims.width,
+      cellDims.height,
+      SAFE_RIGHT,
+    );
   };
 
   // Replace `ta.style` with a Proxy whose setters for left/top/width are
@@ -897,25 +917,10 @@ export function patchImeFreeze(
     left = null;
     top = null;
     stopRefresh();
-    // Reset horizontal scroll drift: in cursor-hidden TUI apps (htop/btop)
-    // the cursor is parked at a fixed position, often the end of a line. IME
-    // composition positions the textarea there, which can trigger xterm.js to
-    // scroll the viewport right. On compositionend the scroll should reset,
-    // but cursor-hidden mode + the frozen-textarea Proxy can prevent xterm.js's
-    // own reset from firing — leaving scrollLeft > 0 and clipping the leftmost
-    // column.
-    const vp = element.querySelector(".xterm-viewport") as HTMLElement | null;
-    if (vp && vp.scrollLeft !== 0) vp.scrollLeft = 0;
-    // Vertical drift, same class on the other axis: the grid is bottom-snapped,
-    // so a scrolled `.xterm` / instance clips the TOP row, and xterm never
-    // restores the offset (it survives composition end). `.xterm-viewport`
-    // stays untouched vertically — scrollback is xterm's own scroller.
-    const xtermEl = element.querySelector(".xterm") as HTMLElement | null;
-    for (const el of [element, xtermEl]) {
-      if (!el) continue;
-      if (el.scrollTop !== 0) el.scrollTop = 0;
-      if (el.scrollLeft !== 0) el.scrollLeft = 0;
-    }
+    // Reset scroll drift on both axes: cursor-hidden mode + the frozen-textarea
+    // Proxy can block xterm.js's own reset, and a vertical offset on the
+    // bottom-snapped grid survives composition end (see ./scrollguard).
+    resetTerminalScroll(element);
   };
 
   // compositionstart/end: capture the frozen anchor position. These fire on

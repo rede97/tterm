@@ -1422,15 +1422,18 @@ body.tt-glass .ime-box {
   overflow-y: scroll !important;
 }
 
-/* Horizontal scroll drift (htop/btop IME bug): Chromium's implicit
-   scroll-into-view on the IME textarea/caret can scroll ANY scrollable
-   ancestor — not just .xterm-viewport (which JS clamps back to 0) but also
-   .terminal-instance and .xterm-scrollable-element (undefended), leaving
-   scrollLeft > 0 and clipping the leftmost column.
-   overflow-x: clip (unlike hidden) removes the scrolling mechanism entirely,
-   so neither xterm.js, programmatic scrolls, nor implicit scroll-into-view
-   can shift the content horizontally. The JS clamps in tab.ts remain as a
-   second line of defense. */
+/* Scroll drift (IME, both axes): Chromium's implicit scroll-into-view on the
+   focused IME textarea scrolls ANY scrollable ancestor, and xterm.js writes
+   scrollLeft on the viewport when a line briefly exceeds the visible width.
+   The grid is bottom-snapped (`align-content: end` above), so a vertical
+   offset clips the TOP row and a horizontal one the LEFTMOST column — and
+   nothing restores either. `clip` (unlike `hidden`) removes the scrolling
+   mechanism entirely; src/util/scrollguard.ts holds the guarded element set
+   and is the second line of defense.
+   Vertical is clipped on the instance and `.xterm` only: `.xterm-viewport`
+   stays `overflow-y: scroll` for scrollback, and an ancestor's clip does not
+   affect it. Use `overflow-y` alone — the shorthand would reset x to `hidden`
+   and undo the `overflow-x: clip` (same specificity, later rule wins). */
 .terminal-instance,
 .terminal-instance .xterm,
 .terminal-instance .xterm .xterm-scrollable-element,
@@ -1452,17 +1455,6 @@ body.tt-glass .ime-box {
   scrollbar-width: none;
 }
 
-/* Vertical scroll drift (btop/OMP IME bug): Chromium's implicit
-   scroll-into-view on the focused IME textarea scrolls ANY scrollable
-   ancestor — `.xterm` and `.terminal-instance` included — and with the grid
-   bottom-snapped (`align-content: end` above) that shift clips the TOP row.
-   xterm never restores those offsets, so the damage survives composition end.
-   `overflow-y: clip` (unlike `hidden`) removes the scrolling mechanism
-   entirely; the JS clamps in tab.ts / util/ime.ts are the second line.
-   `.xterm-viewport` stays `overflow-y: scroll` — scrollback is xterm's own
-   scroller and an ancestor's clip does not affect it.
-   `overflow-y` only: the shorthand would reset x to `hidden` and undo the
-   `overflow-x: clip` above (same specificity, later rule wins). */
 .terminal-instance,
 .terminal-instance .xterm {
   overflow-y: clip !important;
