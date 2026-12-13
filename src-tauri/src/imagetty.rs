@@ -38,12 +38,24 @@ const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 pub(crate) fn base64(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
-        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
         let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
         out.push(B64[(n >> 18) as usize & 63] as char);
         out.push(B64[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { B64[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { B64[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            B64[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            B64[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -53,7 +65,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &byte in data {
         crc ^= byte as u32;
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
         }
     }
     !crc
@@ -123,11 +139,7 @@ pub(crate) fn encode_sixel(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
         let i = ((y * w + x) * 4) as usize;
         // Quantize to 3 bits per channel so the palette stays bounded (the
         // gradient test image would otherwise need one register per pixel).
-        [
-            rgba[i] & 0xE0,
-            rgba[i + 1] & 0xE0,
-            rgba[i + 2] & 0xE0,
-        ]
+        [rgba[i] & 0xE0, rgba[i + 1] & 0xE0, rgba[i + 2] & 0xE0]
     };
     // Build a small palette from the image's distinct colors (test images use few).
     let mut palette: Vec<[u8; 3]> = Vec::new();
@@ -141,7 +153,14 @@ pub(crate) fn encode_sixel(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
     }
     for (i, c) in palette.iter().enumerate() {
         out.extend_from_slice(
-            format!("#{};2;{};{};{}", i, c[0] as u32 * 100 / 255, c[1] as u32 * 100 / 255, c[2] as u32 * 100 / 255).as_bytes(),
+            format!(
+                "#{};2;{};{};{}",
+                i,
+                c[0] as u32 * 100 / 255,
+                c[1] as u32 * 100 / 255,
+                c[2] as u32 * 100 / 255
+            )
+            .as_bytes(),
         );
     }
     // One pass per color so overlapping bands composite without per-pixel state.
@@ -234,7 +253,10 @@ pub fn run_image_tty() -> ! {
 
     // 3. Kitty TGP — PNG, same pixels as IIP to compare rendering paths.
     section(&mut out, "Kitty TGP");
-    let _ = out.write_all(&kitty_sequence(&encode_png(192, 96, &test_image(192, 96, 2)), 1));
+    let _ = out.write_all(&kitty_sequence(
+        &encode_png(192, 96, &test_image(192, 96, 2)),
+        1,
+    ));
     let _ = out.write_all(b"\r\n");
 
     let _ = out.flush();

@@ -5,9 +5,9 @@ mod deadmode;
 mod demo;
 mod fonts;
 #[cfg(debug_assertions)]
-pub mod imagetty;
-#[cfg(debug_assertions)]
 mod imagecmd;
+#[cfg(debug_assertions)]
+pub mod imagetty;
 mod newline;
 mod pty;
 mod relay;
