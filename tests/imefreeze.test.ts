@@ -42,6 +42,27 @@ function sizedElement(width: number, height: number): HTMLElement {
   return el;
 }
 
+// happy-dom computes no layout: stub the rects the containing-block maths needs.
+function rectOf(
+  el: HTMLElement,
+  r: { top: number; left: number; right: number; bottom: number },
+): void {
+  Object.defineProperty(el, "getBoundingClientRect", {
+    value: () => ({
+      top: r.top,
+      left: r.left,
+      right: r.right,
+      bottom: r.bottom,
+      width: r.right - r.left,
+      height: r.bottom - r.top,
+      x: r.left,
+      y: r.top,
+      toJSON: () => r,
+    }),
+    configurable: true,
+  });
+}
+
 function compositionStart() {
   fakeTa.el.dispatchEvent(new Event("compositionstart", { bubbles: true }));
 }
@@ -83,6 +104,7 @@ afterEach(() => {
   compositionEnd();
   vi.useRealTimers();
   fakeTa.el.remove();
+  Reflect.deleteProperty(fakeTa.el, "offsetParent");
   // Unwrap the stacked style proxy: each patch wraps the previous one, and
   // a composition that never ended leaves stale frozen anchors in the old
   // closure. Restore the plain descriptor for the next test.
@@ -309,6 +331,59 @@ describe("imefreeze geometry guards", () => {
     // Left in place, that getter keeps the terminal, its renderer and the
     // whole tab alive through a still-focused textarea.
     expect(Object.getOwnPropertyDescriptor(fakeTa.el, "style")).toBeUndefined();
+  });
+
+  it("keeps the frozen textarea inside the terminal box under a bottom-snapped grid", () => {
+    // `.xterm-helpers` — the textarea's containing block — sits `gap` px below
+    // the terminal's top edge because the grid is bottom-snapped
+    // (`align-content: end`, styles.css). Element-relative coordinates written
+    // as-is put the textarea `gap` px past the bottom edge, which grows
+    // `.xterm`'s scrollable overflow; Chromium's implicit scroll-into-view
+    // then shifted the whole grid up and clipped the top row.
+    const element = sizedElement(800, 600);
+    const helpers = document.createElement("div");
+    const screen = document.createElement("div");
+    screen.className = "xterm-screen";
+    element.appendChild(screen);
+    rectOf(element, { top: 0, left: 0, right: 800, bottom: 600 });
+    rectOf(helpers, { top: 13, left: 0, right: 800, bottom: 13 });
+    rectOf(screen, { top: 13, left: 0, right: 800, bottom: 600 });
+    Object.defineProperty(fakeTa.el, "offsetParent", {
+      get: () => helpers,
+      configurable: true,
+    });
+
+    anchorCellMock.mockReturnValue({ x: 10, y: 36 }); // bottom row of a 37-row grid
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.top = "999px";
+    // Box bottom in containing-block coords: 600 - 13 = 587; one cell is 16.
+    // The pre-fix clamp wrote 584 (600 - 16) — 13px past the box.
+    expect(fakeTa.style.top).toBe("571px");
+    handle.dispose();
+  });
+
+  it("keeps the pinned corner inside the box under a bottom-snapped grid", () => {
+    configStore.set({ imeBehavior: "pinned" });
+    const element = sizedElement(800, 600);
+    const helpers = document.createElement("div");
+    const screen = document.createElement("div");
+    screen.className = "xterm-screen";
+    element.appendChild(screen);
+    rectOf(element, { top: 0, left: 0, right: 800, bottom: 600 });
+    rectOf(helpers, { top: 13, left: 0, right: 800, bottom: 13 });
+    rectOf(screen, { top: 13, left: 0, right: 800, bottom: 600 });
+    Object.defineProperty(fakeTa.el, "offsetParent", {
+      get: () => helpers,
+      configurable: true,
+    });
+
+    const handle = patchImeFreeze(terminal, element, { position: () => null });
+    compositionStart();
+    fakeTa.el.style.top = "999px";
+    // 600 - 16 - 8 = 576 element-relative, minus the 13px containing-block gap.
+    expect(fakeTa.style.top).toBe("563px");
+    handle.dispose();
   });
 
   it("background before composition keeps native publishing stopped", () => {

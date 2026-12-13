@@ -693,20 +693,63 @@ export function patchImeFreeze(
   const ta = terminalTextarea(terminal);
   if (!ta) return { dispose() {}, refresh() {}, suspend() {}, resume() {} };
 
-  // Filtered cursor position in pixels, relative to the terminal element.
-  // Right edge clamped into a safe area: if the frozen textarea sits at the
-  // window's right edge (where cursor-hiding TUIs like btop park the fake
-  // cursor), the OS candidate window overflows sideways — and Chromium's IME
-  // avoidance mechanism shifts the whole frame to make room for it
-  // (compositor-level, not a DOM scroll, so clip can't block it). Keeping the
-  // caret clear of the right edge removes the trigger.
+  // Filtered cursor position in pixels, resolved against the textarea's real
+  // containing block. Right edge clamped into a safe area: if the frozen
+  // textarea sits at the window's right edge (where cursor-hiding TUIs like
+  // btop park the fake cursor), the OS candidate window overflows sideways —
+  // and Chromium's IME avoidance mechanism shifts the whole frame to make
+  // room for it (compositor-level, not a DOM scroll, so clip can't block it).
+  // Keeping the caret clear of the right edge removes the trigger.
   //
-  // The BOTTOM edge is deliberately NOT clamped: the candidate window is a
-  // top-level OS window and can draw below the app window. Clamping it upward
-  // placed it right on top of the floating composition mirror whenever the
-  // cursor sat on the bottom row. Native resize desync is handled separately
-  // by the resize focus handoff, not by offsetting the caret.
+  // The bottom edge is bounded by the terminal box, NOT by the candidate
+  // window: the candidate window is a top-level OS window and may still draw
+  // below the app window. Bounding the textarea itself is what keeps it from
+  // extending `.xterm`'s scrollable overflow — an out-of-box textarea lets
+  // Chromium's implicit scroll-into-view shift the whole bottom-snapped grid
+  // up, clipping the top row with nothing to restore it. For a real grid row
+  // the bound equals that row, so no caret is pushed off its row.
   const SAFE_RIGHT = 220; // typical single-row candidate window width
+
+  // `left`/`top` resolve against the textarea's containing block
+  // (`.xterm-helpers`), NOT against `element`. With the grid bottom-snapped
+  // (`align-content: end`, styles.css) that block sits a sub-row gap BELOW the
+  // terminal's top edge, so an element-relative coordinate written as-is lands
+  // `gap` px too low. Convert through the real geometry instead.
+  const boxMetrics = (): {
+    gridX: number;
+    gridY: number;
+    instX: number;
+    instY: number;
+    maxX: number;
+    maxY: number;
+  } => {
+    const cb = ta.offsetParent;
+    // No containing block (detached textarea, non-positioned ancestor): fall
+    // back to the element box, which is what the clamp assumed before.
+    if (!(cb instanceof HTMLElement)) {
+      return {
+        gridX: 0,
+        gridY: 0,
+        instX: 0,
+        instY: 0,
+        maxX: element.clientWidth,
+        maxY: element.clientHeight,
+      };
+    }
+    const er = element.getBoundingClientRect();
+    const cr = cb.getBoundingClientRect();
+    const screen = element.querySelector(".xterm-screen");
+    const sr = screen instanceof HTMLElement ? screen.getBoundingClientRect() : cr;
+    return {
+      gridX: sr.left - cr.left,
+      gridY: sr.top - cr.top,
+      instX: er.left - cr.left,
+      instY: er.top - cr.top,
+      maxX: er.right - cr.left,
+      maxY: er.bottom - cr.top,
+    };
+  };
+
   const pinnedPos = (): { x: number; y: number } | null => {
     if (element.clientWidth <= 0 || element.clientHeight <= 0) return null;
     const dims = cellDimensions(terminal);
@@ -716,7 +759,14 @@ export function patchImeFreeze(
       dims?.width ?? 0,
       dims?.height ?? 0,
     );
-    return origin ? { x: origin.x, y: origin.y } : null;
+    if (!origin) return null;
+    const m = boxMetrics();
+    const cellW = dims && dims.width > 0 ? dims.width : 8;
+    const cellH = dims && dims.height > 0 ? dims.height : 16;
+    return {
+      x: Math.max(0, Math.min(origin.x + m.instX, Math.max(0, m.maxX - cellW))),
+      y: Math.max(0, Math.min(origin.y + m.instY, Math.max(0, m.maxY - cellH))),
+    };
   };
   // Native textarea coordinates are an OUTPUT to WebView2/TSF, not internal
   // state. A background or desynced TTerm process keeps detecting its caret,
@@ -749,11 +799,12 @@ export function patchImeFreeze(
     // A hidden-cursor TUI with no trustworthy fake caret must not fall back
     // to a transient hardware (0,0) during an OMP resize redraw.
     if (hidden && anchor.why === "fallback") return pinnedPos();
-    const maxX = Math.max(0, element.clientWidth - cellDims.width - SAFE_RIGHT);
-    const maxY = Math.max(0, element.clientHeight - cellDims.height);
+    const m = boxMetrics();
+    const maxX = Math.max(0, m.maxX - cellDims.width - SAFE_RIGHT);
+    const maxY = Math.max(0, m.maxY - cellDims.height);
     return {
-      x: Math.max(0, Math.min(anchor.anchor.x * cellDims.width, maxX)),
-      y: Math.max(0, Math.min(anchor.anchor.y * cellDims.height, maxY)),
+      x: Math.max(0, Math.min(m.gridX + anchor.anchor.x * cellDims.width, maxX)),
+      y: Math.max(0, Math.min(m.gridY + anchor.anchor.y * cellDims.height, maxY)),
     };
   };
 
@@ -855,6 +906,16 @@ export function patchImeFreeze(
     // column.
     const vp = element.querySelector(".xterm-viewport") as HTMLElement | null;
     if (vp && vp.scrollLeft !== 0) vp.scrollLeft = 0;
+    // Vertical drift, same class on the other axis: the grid is bottom-snapped,
+    // so a scrolled `.xterm` / instance clips the TOP row, and xterm never
+    // restores the offset (it survives composition end). `.xterm-viewport`
+    // stays untouched vertically — scrollback is xterm's own scroller.
+    const xtermEl = element.querySelector(".xterm") as HTMLElement | null;
+    for (const el of [element, xtermEl]) {
+      if (!el) continue;
+      if (el.scrollTop !== 0) el.scrollTop = 0;
+      if (el.scrollLeft !== 0) el.scrollLeft = 0;
+    }
   };
 
   // compositionstart/end: capture the frozen anchor position. These fire on

@@ -1452,10 +1452,20 @@ body.tt-glass .ime-box {
   scrollbar-width: none;
 }
 
-/* `overflow-y` only: the shorthand would reset x to `hidden` and undo the
+/* Vertical scroll drift (btop/OMP IME bug): Chromium's implicit
+   scroll-into-view on the focused IME textarea scrolls ANY scrollable
+   ancestor — `.xterm` and `.terminal-instance` included — and with the grid
+   bottom-snapped (`align-content: end` above) that shift clips the TOP row.
+   xterm never restores those offsets, so the damage survives composition end.
+   `overflow-y: clip` (unlike `hidden`) removes the scrolling mechanism
+   entirely; the JS clamps in tab.ts / util/ime.ts are the second line.
+   `.xterm-viewport` stays `overflow-y: scroll` — scrollback is xterm's own
+   scroller and an ancestor's clip does not affect it.
+   `overflow-y` only: the shorthand would reset x to `hidden` and undo the
    `overflow-x: clip` above (same specificity, later rule wins). */
+.terminal-instance,
 .terminal-instance .xterm {
-  overflow-y: hidden !important;
+  overflow-y: clip !important;
   scrollbar-width: none;
 }
 

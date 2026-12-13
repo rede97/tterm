@@ -181,19 +181,32 @@ export class TerminalTab {
 
     this.xtermEl = this.element.querySelector(".xterm") as HTMLElement;
 
-    // Prevent horizontal scroll drift: xterm.js sets scrollLeft on the
-    // viewport when a line briefly exceeds the visible width (common during
-    // TUI redraws). CSS overflow-x:hidden hides the scrollbar but does NOT
-    // block programmatic scrollLeft in Chromium, so a race can leave
-    // scrollLeft > 0 after the redraw completes — clipping the leftmost
-    // column. Clamp it back to 0 on every scroll event.
+    // Prevent scroll drift on containers that must never scroll. Horizontal:
+    // xterm.js sets scrollLeft on the viewport when a line briefly exceeds the
+    // visible width (common during TUI redraws), and CSS overflow-x:hidden
+    // hides the scrollbar but does NOT block programmatic scrollLeft in
+    // Chromium, so a race can leave scrollLeft > 0 — clipping the leftmost
+    // column. Vertical: Chromium's implicit scroll-into-view on the focused
+    // IME textarea scrolls ANY scrollable ancestor, and the grid is
+    // bottom-snapped (`align-content: end`), so a scrolled `.xterm` / instance
+    // clips the TOP row with nothing to restore it. CSS `clip` removes the
+    // mechanism; these listeners are the second line of defense.
+    // `.xterm-viewport` is clamped horizontally only — scrollback is xterm's
+    // own vertical scroller.
     const viewport = this.element.querySelector(".xterm-viewport") as HTMLElement | null;
-    const xtermEl = this.element.querySelector(".xterm") as HTMLElement | null;
-    for (const el of [viewport, xtermEl]) {
-      el?.addEventListener(
+    viewport?.addEventListener(
+      "scroll",
+      () => {
+        if (viewport.scrollLeft !== 0) viewport.scrollLeft = 0;
+      },
+      { passive: true },
+    );
+    for (const el of [this.element, this.xtermEl]) {
+      el.addEventListener(
         "scroll",
         () => {
           if (el.scrollLeft !== 0) el.scrollLeft = 0;
+          if (el.scrollTop !== 0) el.scrollTop = 0;
         },
         { passive: true },
       );
@@ -538,9 +551,14 @@ export class TerminalTab {
     const { cols, rows } = grid;
     if (this.terminal.cols !== cols || this.terminal.rows !== rows) {
       this.terminal.resize(cols, rows);
-      // Reset any horizontal scroll drift that may have accumulated
-      // before the resize — the new grid dimensions invalidate the old
-      // scroll offset and leaving it non-zero would clip column 0.
+      // Reset scroll drift that accumulated before the resize — the new grid
+      // dimensions invalidate the old offsets. `.xterm` and the instance must
+      // never scroll (see the scroll guards above): a stale vertical offset
+      // clips the top row of the bottom-snapped grid.
+      for (const el of [this.element, this.xtermEl]) {
+        if (el.scrollTop !== 0) el.scrollTop = 0;
+        if (el.scrollLeft !== 0) el.scrollLeft = 0;
+      }
       const vp = this.xtermEl.querySelector(".xterm-viewport") as HTMLElement | null;
       if (vp && vp.scrollLeft !== 0) vp.scrollLeft = 0;
       this.sizeHint.show(cols, rows);
