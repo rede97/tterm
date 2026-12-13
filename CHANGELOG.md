@@ -1,3 +1,29 @@
+## v3.0.11
+
+Changes
+
+- **IME no longer pushes the terminal up** — when the window height fell
+  between two row multiples, the sub-row gap above the bottom-snapped grid
+  offset the hidden IME textarea's containing block, so the textarea poked
+  past the terminal's bottom edge. Chromium's implicit scroll-into-view then
+  scrolled the terminal up, clipping the top row, and nothing restored it
+  after composition ended. The textarea is now resolved against its real
+  containing block and bounded by the terminal box, so the grid never moves.
+- **Scroll drift guarded on both axes in one place** — horizontal and vertical
+  drift now share a single guarded element set and one coordinate clamp
+  (`src/util/scrollguard.ts`) instead of three hand-written copies. Scrollback
+  is unaffected.
+- **Image TTY (debug builds only)** — a new-tab menu entry starts a real
+  ConPTY child that emits SIXEL, iTerm IIP and Kitty TGP images, so inline
+  image support can be checked end to end through OpenConsole.
+
+Known limitations
+
+- **ARM64 in-app updates are not yet verified** — ARM64 installers remain
+  available on the Release page, but `latest.json` currently advertises only
+  x64 updater packages. ARM64 testing and updater manifest work are tracked
+  in issue #5.
+
 ## v3.0.10
 
 Changes
