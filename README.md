@@ -1,122 +1,90 @@
 <p align="center">
-  <img src="src/assets/tterm.svg" width="128" alt="TTerm" />
-</p>
-
-<h1 align="center">TTerm</h1>
-
-<p align="center">
-  <strong>为 AI Agent 时代的 Windows 开发重新设计的轻量终端。</strong><br/>
-  本地、SSH、串口会话在一个窗口里秒切；中文输入和 Agent TUI 可以一起用；冷启动不到一秒。
+  <img src="docs/images/tterm-cover.png" width="100%" alt="TTerm：在 Windows 上用命令面板打开本地、SSH 和串口标签，后台是树莓派上运行的 btop" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/releases/latest"><strong>Download for Windows</strong></a>
-  ·
-  <a href="README_EN.md">English</a>
+  <strong>TTerm 是一款轻量的 Windows 终端，把本地 Shell、SSH 和串口放在同一个窗口。</strong><br>
+  你可以用中文和 Claude Code 对话，也可以让它直接读写你打开的服务器或设备会话。
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/actions/workflows/ci.yml"><img src="https://github.com/rede97/tterm/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/rede97/tterm/releases/latest"><img src="https://img.shields.io/github/v/release/rede97/tterm" alt="Release" /></a>
-  <a href="https://github.com/rede97/tterm/blob/main/LICENSE"><img src="https://img.shields.io/github/license/rede97/tterm" alt="License" /></a>
+  <a href="https://github.com/rede97/tterm/releases/latest"><strong>下载 Windows 版 · x64 / ARM64</strong></a><br>
+  <a href="README_EN.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="https://github.com/rede97/tterm/issues">反馈问题</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/hero.gif" width="880" alt="命令面板切换 SSH，Quick Panel 添加远程端口" />
-</p>
-<p align="center">
-  <b>多会话 + 远程端口</b><br/>
-  场景：本机和多台 SSH 在同一个窗口里切。<br/>
-  操作：<code>Ctrl+P</code> 跳到已有会话 → <code>Ctrl+Shift+P</code> 再开一台 SSH → Quick Panel 给这条会话加 Remote 转发。
-</p>
+## 从一个项目目录开始
 
-<p align="center">
-  <img src="docs/images/agent.gif" width="880" alt="系统字体置顶后在 Agent TUI 里输入中文" />
-</p>
-<p align="center">
-  <b>Agent TUI + 中文输入</b><br/>
-  场景：本机 Agent 全屏 TUI，要打中文，图标也不能糊。<br/>
-  操作：字体选择器把系统 Nerd Font 置顶并 Apply → <code>Ctrl+P</code> 切到 Agent → 拼音后空格上屏。
-</p>
+支持 Windows 10 / 11，需要 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。在[下载页](https://github.com/rede97/tterm/releases/latest)选择以 `x64-setup.exe`（Intel / AMD）或 `arm64-setup.exe`（Windows on Arm）结尾的安装包。
 
-<p align="center">
-  <img src="docs/images/share.gif" width="880" alt="串口 Profile 切到 AT 后 Share with AI" />
-</p>
-<p align="center">
-  <b>串口现场 + Share with AI</b><br/>
-  场景：设备挂在串口上，本机 Agent 要看见并操作，设备不用装 Agent。<br/>
-  操作：打开串口 → Quick Panel 把 Profile 换成 AT → 打开 Share → 会话里出现设备回显。
-</p>
+在资源管理器里右键项目文件夹，选 **Open in TTerm**。按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>，输入 `new`，就能看到三种常用入口：
 
-## 为什么是 TTerm
+| 命令 | 用法 |
+| --- | --- |
+| **New Local Tab** | 选择 Windows Terminal 中已有的配置或自定义 Shell。 |
+| **New SSH Tab** | 从 `~/.ssh/config` 选主机。临时连接用 **New SSH Temporary Tab**，输入 `user@host` 即可。 |
+| **New Serial Tab** | 选择 COM 口，在 Quick Panel 里调波特率，或切换到 **Log** 看日志、**AT** 发指令。 |
 
-### 约 6 MB：轻，而且快
+按 <kbd>Ctrl</kbd> + <kbd>P</kbd> 输入几个字母，跳到已打开的标签。只在最近两个会话间来回切，按 <kbd>Ctrl</kbd> + <kbd>Tab</kbd>。
 
-冷启动不到 1 秒，安装包约 6 MB。
+## 在全屏 TUI 里输入中文
 
-### 开箱即用
+有些命令行程序会隐藏系统光标，自己画一个输入框。你在底部打拼音，候选词却可能出现在上一条输出旁边。TTerm 会尝试找到程序画出的光标，把正在拼写的文字和候选窗口放回输入位置。
 
-内嵌主题和等宽字体；内建 SSH 客户端，装完就能用已有的 `~/.ssh/config` 连主机，不必再配一套工具链。目标是把人和 Agent 的日常终端收敛成一个，而不是再堆一个功能更多的传统终端。
+在 **Settings → General → IME behavior** 里，选 **Auto-detect** 跟随光标，或选 **Pinned** 固定在窗口左下角。选 **Off** 则使用 xterm.js 原有的输入法行为。日文和韩文输入也可以用这三种模式。
 
-### 纯键盘操控，VS Code 兼容
+<details>
+<summary>看演示：调整字体顺序，在 Pi 工作时用微软拼音输入中文（11 秒）</summary>
 
-快捷键沿用 VS Code 习惯（`Ctrl+Shift+P` / `Ctrl+P` / `Ctrl+Tab`），日常操作不必碰鼠标；键位可以在 Settings → Keyboard 里改。
+![在字体选择器中调整字体顺序，切回 Pi，在底部输入框中使用拼音](docs/images/agent.gif)
 
-### Local、SSH、Serial 全套工作流
+</details>
 
-本地 Shell、SSH、Serial 串口都是一等标签，各自做了专门优化。
+## 给终端里的工具多一点空间
 
-* SSH：配置编辑、密钥上传、本地 / 远程 / 动态端口转发
-* Serial：运行中改波特率；Profile 按场景切换输入和换行（Linux/Console、AT 命令、Log）
+按 <kbd>Shift</kbd> + <kbd>F11</kbd> 进入禅模式，隐藏标签栏但保留 Windows 任务栏；按 <kbd>F11</kbd> 切到全屏。除了内置配色和等宽字体，你还可以优先使用系统里的 Nerd Font。支持 SIXEL、iTerm2 或 Kitty 图像协议的命令行工具可以直接在终端里显示图片。
 
-### 让 AI 看见真实现场
+## 把正在看的会话交给本机 Agent
 
-**Share with AI** 把正在运行的会话交给本机 Agent：字符级屏幕（滚动区、颜色、光标、TUI），不是截图或 OCR。授权后 Agent 可以回写按键。Agent 跑在本机，远程主机和设备不用装任何东西，服务只听 `127.0.0.1`。协议见[会话分享](docs/ai-session-sharing.md)。
+假设板子刚从串口吐出一段启动日志。你可以直接把这个标签分享给本机的 Codex 或 Claude Code，让它读历史、检查回显，再发一条诊断命令。板子上不用安装 Agent，SSH 主机也一样。
 
-### 中文输入（IME）优化
+右键标签 → **Share with AI**，把复制的链接交给能访问本机地址的 Agent。它能读取字符、光标位置和滚动历史，输入的命令和设备回显也会出现在你的窗口里。结束时右键选择 **Stop Sharing**。
 
-TTerm 在输入点附近重建组合显示，中文（以及日文、韩文）可以在隐藏光标的 TUI 里稳定打字。Windows 下输入法组合串和 TUI 天然不适配，会跟着抖动跑偏，这是中文 Windows 用户多年的痛点。
+> **分享链接有读写权限。** 持有链接且能访问本机 `127.0.0.1` 的进程可以向该会话发送按键，也可以更改串口参数或管理 SSH 转发。只交给可信的工具，不要贴到公开聊天或 Issue。详见[会话分享协议](docs/ai-session-sharing.md)。
 
-Settings → General 的 **IME behavior** 有三档：`Auto-detect` 把输入法放到 Agent 画出的光标处，`Pinned` 固定在窗口左下角，`Off` 完全跟随 xterm 自身的行为。
+<details>
+<summary>看演示：切换到 AT 模式，让 Agent 操作真实串口（23 秒）</summary>
 
-## 功能
+![在 Quick Panel 中选择 AT 配置，开启分享并查看设备回复](docs/images/share.gif)
 
-- **本地** — 读取 Windows Terminal Profile；从指定目录开 Shell；资源管理器 **Open in TTerm**
-- **SSH** — 密码和口令在标签里输入；主机指纹对话框；本地 / 远程 / 动态端口转发
-- **串口** — 自动发现设备（USB VID/PID）；直发 / 回显 / 整行；流控与 RTS/CTS/DTR/DSR
-- **AI 会话分享** — 字符级屏幕，授权后可回写按键；服务只听 `127.0.0.1`
-- **会话恢复** — 休眠或短暂传输中断后重连，保留历史
-- **外观** — 内置主题与字体；**Modern UI Frosted Glass**（三档透明度 × 三档模糊）
-- **低占用** — Tauri + xterm.js；终端字节走本机 WebSocket，不经过 IPC
+</details>
 
-## 适合谁
+## 不断开 SSH，也能加端口转发
 
-### Unix 习惯用户
+已经登录服务器，才发现要看远端的开发页面？在当前 SSH 标签打开 **Quick Panel**，添加本地转发，把 `localhost:8080` 接到远端 `127.0.0.1:3000`。用完删掉这条转发，Shell 继续运行。
 
-不只面向中文用户。Windows 一直缺一款稳定、深度适配 Unix CLI/TUI 和 SSH 工作流的终端；在 AI Agent 时代，这个缺口更明显。
+[内置 SSH 客户端](docs/ssh-client.md)也支持远程转发、动态 SOCKS5 代理和公钥安装。需要系统 OpenSSH 时，可以在 **Settings → SSH** 切换。
 
-### 远程运维、嵌入式工程师
+<details>
+<summary>看演示：从树莓派切到 Ubuntu，添加远程端口转发（13 秒）</summary>
 
-把 **Share with AI** 接到正在跑的 SSH 或串口上，辅助远程排障和现场调试，无需在远程主机上安装 AI Agent。
+![使用标签搜索和命令面板切换主机，再为当前 SSH 会话添加远程转发](docs/images/hero.gif)
 
-- 以 `Claude Code`、`Codex`、`Pi`、`Kimi Code`、`Hermes` 为日常主工具的开发者
-- 习惯 VS Code 快捷键、希望终端也能纯键盘操作
-- 用中文（以及日文、韩文）和 Agent 交流，被 Windows IME / TUI 打断过
-- 在意启动速度、内存和数据不出本机
+</details>
 
-## 下载
+## 路线图
 
-从 [Releases](https://github.com/rede97/tterm/releases/latest) 下载 Windows 安装包（NSIS / MSI），需要 Windows 10 / 11 和 WebView2 运行时。装好的版本可以在 Settings → General 检查更新，也可以打开启动时自动检查。
+今天可以把 TTerm 收到托盘，让会话继续运行。只要后端和会话还在，界面短暂断线后也可以重新接入。**下列功能尚未发布。**
 
-## 从源码构建
+- **分离与重连。** 计划用 [ReConsole](https://github.com/rede97/ReConsole) 作为本地会话的统一宿主。关闭 TTerm 后，Agent 留在原进程里继续工作；再次打开时，通过本机命名管道接回当前屏幕和输入，不重新执行启动命令。
+- **手机接管。** 希望离开电脑后也能查看任务进度，在 Agent 等待确认时回复。先解决设备认证、授权范围和撤销，再提供远程控制。当前的本机分享链接不是远程入口。
+
+## 开发与贡献
+
+TTerm 使用 Tauri 2、Rust 和 xterm.js。在 Windows 上准备好 [Tauri 构建环境](https://v2.tauri.app/start/prerequisites/)、Node.js 和 Bun，然后在仓库根目录运行：
 
 ```sh
 bun install
-bun run tauri build
+bun run tauri dev
 ```
 
-技术栈：Tauri v2（Rust）+ xterm.js。开发与测试见 [docs/testing.md](docs/testing.md)。
-
-## 许可
-
-[MIT](LICENSE)
+[开发与测试](docs/testing.md) · [串口设计](docs/serial-design.md) · [贡献代码](https://github.com/rede97/tterm/pulls) · [MIT 许可](LICENSE) · [第三方声明](NOTICE.md)

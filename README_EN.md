@@ -1,122 +1,90 @@
 <p align="center">
-  <img src="src/assets/tterm.svg" width="128" alt="TTerm" />
-</p>
-
-<h1 align="center">TTerm</h1>
-
-<p align="center">
-  <strong>A lightweight Windows terminal redesigned for development in the AI agent era.</strong><br/>
-  Local, SSH, and serial sessions switch instantly in one window; Chinese input and agent TUIs work together; cold start under a second.
+  <img src="docs/images/tterm-cover.png" width="100%" alt="TTerm for Windows: the command palette over btop on a Raspberry Pi, with local, SSH and serial tab commands" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/releases/latest"><strong>Download for Windows</strong></a>
-  ·
-  <a href="README.md">中文</a>
+  <strong>TTerm is a lightweight Windows terminal for local shells, SSH and serial consoles.</strong><br>
+  Work across tabs or let a local coding agent read and interact with the session you already have open.
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/actions/workflows/ci.yml"><img src="https://github.com/rede97/tterm/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/rede97/tterm/releases/latest"><img src="https://img.shields.io/github/v/release/rede97/tterm" alt="Release" /></a>
-  <a href="https://github.com/rede97/tterm/blob/main/LICENSE"><img src="https://img.shields.io/github/license/rede97/tterm" alt="License" /></a>
+  <a href="https://github.com/rede97/tterm/releases/latest"><strong>Download for Windows · x64 / ARM64</strong></a><br>
+  <a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/rede97/tterm/issues">Report an issue</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/hero.gif" width="880" alt="Command palette switching SSH, Quick Panel adding a remote forward" />
-</p>
-<p align="center">
-  <b>Multi-session + remote port</b><br/>
-  Scene: local and several SSH sessions in one window.<br/>
-  Flow: <code>Ctrl+P</code> jump to a live session → <code>Ctrl+Shift+P</code> open another SSH → Quick Panel adds a Remote forward on that session.
-</p>
+## Start in a project folder
 
-<p align="center">
-  <img src="docs/images/agent.gif" width="880" alt="Pin a system Nerd Font, then type Chinese in an agent TUI" />
-</p>
-<p align="center">
-  <b>Agent TUI + Chinese input</b><br/>
-  Scene: a local agent fullscreen TUI — Chinese typing plus glyphs that must stay sharp.<br/>
-  Flow: font picker pins a system Nerd Font and Apply → <code>Ctrl+P</code> to the agent tab → Pinyin, then Space to commit.
-</p>
+Install the [latest release](https://github.com/rede97/tterm/releases/latest) on Windows 10 or 11 with the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Choose `x64-setup.exe` for Intel or AMD, or `arm64-setup.exe` for Windows on Arm.
 
-<p align="center">
-  <img src="docs/images/share.gif" width="880" alt="Serial profile set to AT, then Share with AI" />
-</p>
-<p align="center">
-  <b>Live serial + Share with AI</b><br/>
-  Scene: a device on serial; a local agent should see and type, with nothing installed on the device.<br/>
-  Flow: open the port → Quick Panel Profile = AT → turn on Share → device replies land in the session.
-</p>
+Right-click a project folder in File Explorer and choose **Open in TTerm**. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> and type `new` to see your options:
 
-## Why TTerm
+| Command | How it works |
+| --- | --- |
+| **New Local Tab** | Pick an existing Windows Terminal profile or a custom shell. |
+| **New SSH Tab** | Pick a host from `~/.ssh/config`. For a one-off connection, use **New SSH Temporary Tab** and enter `user@host`. |
+| **New Serial Tab** | Choose a COM port. Use the Quick Panel to change the baud rate or switch between **Log** for output and **AT** for commands. |
 
-### About 6 MB: light, and fast
+Press <kbd>Ctrl</kbd> + <kbd>P</kbd> and type part of a tab name to jump to it. To switch back and forth between two sessions, use <kbd>Ctrl</kbd> + <kbd>Tab</kbd>.
 
-Cold start under 1 second, installer about 6 MB.
+## Type where the prompt is
 
-### Ready out of the box
+Some full-screen terminal apps hide the system cursor and draw their own. When you type Chinese, Japanese or Korean, that can leave the IME candidate window several lines away from your prompt. TTerm looks for the caret the app draws and positions the composition text and candidates next to it.
 
-Bundled themes and monospace fonts; the built-in SSH client connects the hosts already in `~/.ssh/config` right after install, with no extra toolchain. The goal is one terminal for you and your agents, not another traditional terminal with a longer feature list.
+Under **Settings → General → IME behavior**, choose **Auto-detect** to follow the caret, **Pinned** to keep the IME in the bottom-left corner, or **Off** to use xterm.js’s default behavior.
 
-### Keyboard-first, VS Code-compatible
+<details>
+<summary>Watch: change font priority and type Chinese with Microsoft Pinyin while Pi is working (11s)</summary>
 
-Defaults follow VS Code habits (`Ctrl+Shift+P` / `Ctrl+P` / `Ctrl+Tab`), so daily work does not need the mouse; every binding can be changed in Settings → Keyboard.
+![Reordering fonts, switching back to Pi and composing Chinese text at the prompt](docs/images/agent.gif)
 
-### Local, SSH, and serial as one workflow
+</details>
 
-Local shells, SSH, and serial are first-class tabs, each tuned for its scene.
+## More room for terminal apps
 
-* SSH: config editing, public-key upload, local / remote / dynamic port forwarding
-* Serial: live baud changes; profiles switch input and newlines per scene (Linux/Console, AT commands, Log)
+Press <kbd>Shift</kbd> + <kbd>F11</kbd> for Zen Mode to hide the tab bar but keep the Windows taskbar, or <kbd>F11</kbd> for full screen. Choose a bundled color scheme and monospace font, or put an installed Nerd Font first in the font list. Tools that support SIXEL, iTerm2 or Kitty graphics protocols can display images inline.
 
-### Let AI see the live session
+## Give a local agent access to the tab you’re looking at
 
-**Share with AI** hands a running session to a local agent as character-level screen state (scroll regions, color, cursor, TUIs)—not a screenshot or OCR. With permission, the agent can type back. The agent runs on your machine; the remote host and device need nothing installed. The share server listens only on `127.0.0.1`. Protocol: [session sharing](docs/ai-session-sharing.md).
+A board just printed a boot error over serial. Instead of copying logs, let a local agent such as Codex or Claude Code read the history, check the response and send a diagnostic command. Nothing needs to be installed on the board or the remote SSH host.
 
-### Chinese input (IME)
+Right-click the tab, choose **Share with AI**, and give the copied link to an agent that can reach your machine’s loopback address. It can read the terminal grid, cursor position and scrollback. You see its commands and the device’s responses in the same tab. Choose **Stop Sharing** to revoke access.
 
-TTerm rebuilds composition next to the input cell so Chinese (and Japanese / Korean) typing stays stable inside hidden-cursor TUIs. Windows IMEs and TUIs do not fit together natively, and composition text jumping around has been a long-standing pain for Chinese Windows users.
+> **The link grants read and write access.** A process with the link and access to `127.0.0.1` can send keystrokes to that session, change serial settings or manage SSH forwards. Only share it with trusted tools. Keep it out of public chats and issues. See the [session sharing protocol](docs/ai-session-sharing.md).
 
-**IME behavior** in Settings → General has three modes: `Auto-detect` puts the IME at the caret the agent draws, `Pinned` fixes it at the window's bottom-left, `Off` follows xterm's own behavior.
+<details>
+<summary>Watch: switch to the AT profile and let an agent operate a serial device (23s)</summary>
 
-## Features
+![Selecting the AT profile, enabling sharing and reading replies from the device](docs/images/share.gif)
 
-- **Local** — Windows Terminal profiles; shells from a chosen directory; Explorer **Open in TTerm**
-- **SSH** — passwords and passphrases typed in the tab; host-key dialog; local / remote / dynamic port forwarding
-- **Serial** — auto-discovery (USB VID/PID); direct / echo / line input; flow control and RTS/CTS/DTR/DSR
-- **AI session sharing** — character-level screen, keystrokes back with permission; the server listens only on `127.0.0.1`
-- **Session recovery** — silent reattach after sleep or a short transport drop
-- **Appearance** — bundled themes and fonts; **Modern UI Frosted Glass** (three opacity × three blur steps)
-- **Low overhead** — Tauri + xterm.js; terminal bytes stay on a local WebSocket, not IPC
+</details>
 
-## Who it is for
+## Add an SSH tunnel without reconnecting
 
-### People with Unix habits
+Already logged in when you realize you need the remote dev server? Open the **Quick Panel** in that SSH tab and add a local forward from `localhost:8080` to `127.0.0.1:3000` on the server. Remove the forward when you’re done. The shell keeps running.
 
-Not only for Chinese users. Windows has long lacked a solid terminal deeply adapted to Unix CLI/TUI and SSH workflows, and the gap is sharper in the AI agent era.
+The [built-in SSH client](docs/ssh-client.md) also supports remote forwarding, dynamic SOCKS5 proxies and public key installation. Switch to system OpenSSH under **Settings → SSH** if you need it.
 
-### Ops and embedded engineers
+<details>
+<summary>Watch: switch from a Raspberry Pi to Ubuntu and add a remote forward (13s)</summary>
 
-**Share with AI** on a live SSH or serial session helps remote debug and on-device diagnosis. No AI agent needs to be installed on the remote host.
+![Finding a running tab, opening an SSH session and adding a remote port forward](docs/images/hero.gif)
 
-- Developers who live in `Claude Code`, `Codex`, `Pi`, `Kimi Code`, or `Hermes`
-- VS Code keyboard habits, and a terminal that does not need the mouse
-- Anyone who talks to agents in Chinese (or Japanese / Korean) and has hit Windows IME / TUI bugs
-- Anyone who cares about startup time, memory, and keeping data on-box
+</details>
 
-## Download
+## Roadmap
 
-Get the Windows installer (NSIS / MSI) from [Releases](https://github.com/rede97/tterm/releases/latest); it needs Windows 10 / 11 and the WebView2 runtime. An installed copy can check for updates in Settings → General, or check automatically on startup.
+**Today**, the UI can reconnect after a brief interruption while the TTerm backend and session are still alive. You can park a window in the system tray to keep it running. The following features are planned, not shipped:
 
-## Build from source
+- **Detach and reattach.** We plan to use [ReConsole](https://github.com/rede97/ReConsole) as the single backend for local sessions. Quit TTerm while the original agent process keeps working, then reconnect over a local named pipe to restore the screen and resume input without rerunning the command.
+- **Mobile access.** Check progress away from your desk and reply when an agent needs a decision. Device authentication, scoped permissions and revocation come first. Today’s local sharing link is not a remote access endpoint.
+
+## Development
+
+TTerm uses Tauri 2, Rust and xterm.js. On Windows, install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), Node.js and Bun, then run these commands from the repository root:
 
 ```sh
 bun install
-bun run tauri build
+bun run tauri dev
 ```
 
-Stack: Tauri v2 (Rust) + xterm.js. Development and tests: [docs/testing.md](docs/testing.md).
-
-## License
-
-[MIT](LICENSE)
+[Development and testing](docs/testing.md) · [Serial design](docs/serial-design.md) · [Pull requests](https://github.com/rede97/tterm/pulls) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)
