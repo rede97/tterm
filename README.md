@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **TTerm 已停止维护，本仓库已归档。** 不再发布功能更新、安全补丁或错误修复。
+>
+> 后继项目是 **[TerraTerm](https://github.com/rede97/TerraTerm)**。请前往新仓库获取最新版本、查看文档或反馈问题。以下内容仅供旧版用户和查阅历史时参考。
+
 <p align="center">
   <img src="docs/images/tterm-cover.png" width="100%" alt="TTerm：在 Windows 上用命令面板打开本地、SSH 和串口标签，后台是树莓派上运行的 btop" />
 </p>
@@ -8,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/releases/latest"><strong>下载 Windows 版 · x64 / ARM64</strong></a><br>
-  <a href="README_EN.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="https://github.com/rede97/tterm/issues">反馈问题</a>
+  <a href="https://github.com/rede97/TerraTerm"><strong>前往 TerraTerm</strong></a><br>
+  <a href="README_EN.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="https://github.com/rede97/tterm/releases">TTerm 历史版本</a>
 </p>
 
 ## 从一个项目目录开始
@@ -71,14 +76,11 @@
 
 </details>
 
-## 路线图
+## 会话分离与重连
 
-今天可以把 TTerm 收到托盘，让会话继续运行。只要后端和会话还在，界面短暂断线后也可以重新接入。**下列功能尚未发布。**
+TTerm 可以最小化到托盘，但退出程序后不会保留会话。若要关闭窗口后继续运行原进程，请使用后继项目 [TerraTerm](https://github.com/rede97/TerraTerm)。它通过 [ReConsole](https://github.com/rede97/ReConsole) 支持会话分离与重连。这项功能不会移植回 TTerm。
 
-- **分离与重连。** 计划用 [ReConsole](https://github.com/rede97/ReConsole) 作为本地会话的统一宿主。关闭 TTerm 后，Agent 留在原进程里继续工作；再次打开时，通过本机命名管道接回当前屏幕和输入，不重新执行启动命令。
-- **手机接管。** 希望离开电脑后也能查看任务进度，在 Agent 等待确认时回复。先解决设备认证、授权范围和撤销，再提供远程控制。当前的本机分享链接不是远程入口。
-
-## 开发与贡献
+## 从源码构建
 
 TTerm 使用 Tauri 2、Rust 和 xterm.js。在 Windows 上准备好 [Tauri 构建环境](https://v2.tauri.app/start/prerequisites/)、Node.js 和 Bun，然后在仓库根目录运行：
 
@@ -87,4 +89,4 @@ bun install
 bun run tauri dev
 ```
 
-[开发与测试](docs/testing.md) · [串口设计](docs/serial-design.md) · [贡献代码](https://github.com/rede97/tterm/pulls) · [MIT 许可](LICENSE) · [第三方声明](NOTICE.md)
+[开发与测试](docs/testing.md) · [串口设计](docs/serial-design.md) · [MIT 许可](LICENSE) · [第三方声明](NOTICE.md)

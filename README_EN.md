@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **TTerm is no longer maintained.** This repository is archived and will receive no further features, security updates or bug fixes.
+>
+> **[TerraTerm](https://github.com/rede97/TerraTerm)** is the successor to TTerm. Visit the new repository for releases, documentation and issue reports. The information below is preserved for users of older versions.
+
 <p align="center">
   <img src="docs/images/tterm-cover.png" width="100%" alt="TTerm for Windows: the command palette over btop on a Raspberry Pi, with local, SSH and serial tab commands" />
 </p>
@@ -8,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rede97/tterm/releases/latest"><strong>Download for Windows · x64 / ARM64</strong></a><br>
-  <a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/rede97/tterm/issues">Report an issue</a>
+  <a href="https://github.com/rede97/TerraTerm"><strong>Go to TerraTerm</strong></a><br>
+  <a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/rede97/tterm/releases">TTerm release archive</a>
 </p>
 
 ## Start in a project folder
@@ -71,12 +76,9 @@ The [built-in SSH client](docs/ssh-client.md) also supports remote forwarding, d
 
 </details>
 
-## Roadmap
+## Detaching and reconnecting
 
-**Today**, the UI can reconnect after a brief interruption while the TTerm backend and session are still alive. You can park a window in the system tray to keep it running. The following features are planned, not shipped:
-
-- **Detach and reattach.** We plan to use [ReConsole](https://github.com/rede97/ReConsole) as the single backend for local sessions. Quit TTerm while the original agent process keeps working, then reconnect over a local named pipe to restore the screen and resume input without rerunning the command.
-- **Mobile access.** Check progress away from your desk and reply when an agent needs a decision. Device authentication, scoped permissions and revocation come first. Today’s local sharing link is not a remote access endpoint.
+TTerm can keep sessions running in the system tray, but not after the app exits. To keep a process running after closing the window, use [TerraTerm](https://github.com/rede97/TerraTerm). It supports detaching and reconnecting through [ReConsole](https://github.com/rede97/ReConsole). This feature will not be backported to TTerm.
 
 ## Development
 
@@ -87,4 +89,4 @@ bun install
 bun run tauri dev
 ```
 
-[Development and testing](docs/testing.md) · [Serial design](docs/serial-design.md) · [Pull requests](https://github.com/rede97/tterm/pulls) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)
+[Development and testing](docs/testing.md) · [Serial design](docs/serial-design.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)
